@@ -1,0 +1,1989 @@
+<!DOCTYPE html>
+<!--
+  (c) 2026 caar2oon (https://github.com/caar2oon). All rights reserved except as granted below.
+  Licensed under CC BY-NC-ND 4.0: https://creativecommons.org/licenses/by-nc-nd/4.0/
+  You may share this file unchanged, non-commercially, with credit to caar2oon.
+  You may NOT modify it, remove this notice or the watermark, or use it commercially.
+-->
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iOS MASTG Security Testing Cheat Sheet | © caar2oon</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600;700&display=swap');
+
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2128;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --green: #3fb950;
+    --green-dim: #1a3a1e;
+    --red: #f85149;
+    --red-dim: #3d1a1a;
+    --yellow: #d29922;
+    --yellow-dim: #2d2200;
+    --blue: #58a6ff;
+    --blue-dim: #0d2144;
+    --purple: #bc8cff;
+    --purple-dim: #1e1030;
+    --orange: #e3885c;
+    --orange-dim: #2d1a0a;
+    --teal: #39d5c7;
+    --teal-dim: #0a2520;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Inter', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: linear-gradient(135deg, #0d1117 0%, #12181f 50%, #0a1520 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 28px 32px 20px;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .header-top { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+  .header-icon {
+    width: 38px; height: 38px;
+    background: linear-gradient(135deg, #555, #aaa);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .header h1 { font-size: 18px; font-weight: 700; color: var(--text); letter-spacing: -0.3px; }
+  .header p { font-size: 12px; color: var(--muted); }
+  .badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .badge {
+    font-family: var(--mono); font-size: 10px; font-weight: 600;
+    padding: 2px 8px; border-radius: 20px; border: 1px solid;
+  }
+  .badge-blue   { color: var(--blue);   border-color: var(--blue);   background: var(--blue-dim); }
+  .badge-green  { color: var(--green);  border-color: var(--green);  background: var(--green-dim); }
+  .badge-teal   { color: var(--teal);   border-color: var(--teal);   background: var(--teal-dim); }
+  .badge-purple { color: var(--purple); border-color: var(--purple); background: var(--purple-dim); }
+
+  /* ── TABS ── */
+  .tab-nav {
+    display: flex;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto; padding: 0 24px;
+  }
+  .tab-btn {
+    background: none; border: none; cursor: pointer;
+    color: var(--muted); font-family: var(--sans); font-size: 12px; font-weight: 500;
+    padding: 10px 16px; white-space: nowrap;
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+    transition: color .15s, border-color .15s;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { color: var(--teal); border-bottom-color: var(--teal); }
+
+  /* ── LAYOUT ── */
+  .container { max-width: 1400px; margin: 0 auto; padding: 24px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── LEGEND ── */
+  .legend {
+    display: flex; gap: 16px; flex-wrap: wrap;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 16px; margin-bottom: 20px; align-items: center;
+  }
+  .legend-title { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .dot-red    { background: var(--red); }
+  .dot-yellow { background: var(--yellow); }
+  .dot-green  { background: var(--green); }
+
+  /* ── SECTION ── */
+  .section-heading {
+    display: flex; align-items: center; gap: 10px;
+    margin: 24px 0 12px; padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-heading h2 { font-size: 14px; font-weight: 700; color: var(--text); }
+  .section-tag {
+    font-family: var(--mono); font-size: 10px; font-weight: 600;
+    padding: 2px 8px; border-radius: 4px;
+    background: var(--teal-dim); color: var(--teal); border: 1px solid var(--teal);
+  }
+  .count-badge {
+    font-family: var(--mono); font-size: 10px;
+    padding: 1px 6px; border-radius: 10px;
+    background: var(--surface2); color: var(--muted); border: 1px solid var(--border);
+    margin-left: auto;
+  }
+
+  /* ── CARD ── */
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(500px, 1fr)); gap: 12px; margin-bottom: 8px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; overflow: hidden;
+    transition: border-color .15s;
+  }
+  .card:hover { border-color: var(--teal); }
+
+  .card-header {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 12px 14px 8px; border-bottom: 1px solid var(--border);
+  }
+  .card-id {
+    font-family: var(--mono); font-size: 10px; font-weight: 600;
+    padding: 2px 7px; border-radius: 4px; flex-shrink: 0; margin-top: 1px;
+    background: var(--surface2); color: var(--muted); border: 1px solid var(--border);
+  }
+  .card-title { font-size: 12px; font-weight: 600; color: var(--text); line-height: 1.4; }
+  .card-type  { margin-left: auto; flex-shrink: 0; }
+
+  .type-pill {
+    font-size: 10px; font-weight: 600; padding: 2px 8px;
+    border-radius: 20px; border: 1px solid;
+  }
+  .type-static  { color: var(--purple); border-color: var(--purple); background: var(--purple-dim); }
+  .type-dynamic { color: var(--orange); border-color: var(--orange); background: var(--orange-dim); }
+  .type-both    { color: var(--teal);   border-color: var(--teal);   background: var(--teal-dim); }
+
+  .card-body { padding: 10px 14px 12px; }
+  .card-desc { font-size: 12px; color: var(--muted); margin-bottom: 10px; line-height: 1.55; }
+
+  /* ── KEYWORDS ── */
+  .kw-section { margin-bottom: 8px; }
+  .kw-label {
+    font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px;
+    color: var(--muted); margin-bottom: 5px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .kw-label::after { content:''; flex:1; height:1px; background: var(--border); }
+  .kw-list { display: flex; flex-wrap: wrap; gap: 5px; }
+  .kw {
+    font-family: var(--mono); font-size: 10px; font-weight: 600;
+    padding: 2px 8px; border-radius: 4px; border: 1px solid;
+  }
+  .kw-red    { background: var(--red-dim);    color: var(--red);    border-color: #5a1a1a; }
+  .kw-yellow { background: var(--yellow-dim); color: var(--yellow); border-color: #4a3500; }
+  .kw-green  { background: var(--green-dim);  color: var(--green);  border-color: #1a4a20; }
+  .kw-blue   { background: var(--blue-dim);   color: var(--blue);   border-color: #0a2d5a; }
+  .kw-teal   { background: var(--teal-dim);   color: var(--teal);   border-color: #0a3530; }
+
+  /* ── VERDICT TABLE ── */
+  .verdict-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 11px; }
+  .verdict-table th {
+    background: var(--surface2); color: var(--muted);
+    text-align: left; padding: 5px 8px;
+    font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .4px;
+    border: 1px solid var(--border);
+  }
+  .verdict-table td { padding: 5px 8px; border: 1px solid var(--border); vertical-align: top; }
+  .verdict-table tr:hover td { background: var(--surface2); }
+  .v-found { color: var(--red);    font-weight: 600; }
+  .v-safe  { color: var(--green);  font-weight: 600; }
+  .v-ctx   { color: var(--yellow); font-weight: 600; }
+
+  /* ── INTRO / INFO BOX ── */
+  .intro-card {
+    background: var(--teal-dim); border: 1px solid var(--teal);
+    border-radius: 8px; padding: 14px 16px; margin-bottom: 20px;
+  }
+  .intro-card h3 { color: var(--teal); font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+  .intro-card p  { font-size: 12px; color: #7ececa; line-height: 1.6; }
+  .intro-card ul { padding-left: 16px; margin-top: 6px; }
+  .intro-card li { color: #7ececa; font-size: 12px; line-height: 1.9; }
+
+  .warn-card {
+    background: var(--yellow-dim); border: 1px solid var(--yellow);
+    border-radius: 8px; padding: 12px 16px; margin-bottom: 16px;
+    font-size: 12px; color: #c8a040;
+  }
+  .warn-card strong { color: var(--yellow); }
+
+  /* ── DYN CARD ── */
+  .dyn-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; margin-bottom: 14px; overflow: hidden;
+  }
+  .dyn-card-header {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: var(--surface2); padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .dyn-card-header h3 { font-size: 13px; font-weight: 700; color: var(--text); flex: 1; }
+  .dyn-card-body { padding: 12px 14px; }
+
+  .tool-chip {
+    font-family: var(--mono); font-size: 10px; font-weight: 600;
+    padding: 2px 8px; border-radius: 4px;
+    background: var(--purple-dim); color: var(--purple); border: 1px solid var(--purple);
+  }
+  .tool-chip-teal {
+    font-family: var(--mono); font-size: 10px; font-weight: 600;
+    padding: 2px 8px; border-radius: 4px;
+    background: var(--teal-dim); color: var(--teal); border: 1px solid var(--teal);
+  }
+
+  .step-list { list-style: none; padding: 0; }
+  .step-list li {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 6px 0; border-bottom: 1px solid var(--border);
+    font-size: 12px; color: var(--muted);
+  }
+  .step-list li:last-child { border-bottom: none; }
+  .step-num {
+    font-family: var(--mono); font-size: 10px; font-weight: 700;
+    color: var(--teal); background: var(--teal-dim); border: 1px solid var(--teal);
+    width: 20px; height: 20px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 1px;
+  }
+
+  .cmd-block {
+    background: #080c10; border: 1px solid var(--border); border-radius: 6px;
+    padding: 10px 14px; margin: 8px 0;
+    font-family: var(--mono); font-size: 11px; color: var(--green);
+    overflow-x: auto; line-height: 1.7;
+  }
+  .cmd-comment { color: var(--muted); }
+  .cmd-key     { color: var(--teal); }
+  .cmd-path    { color: var(--yellow); }
+
+  code {
+    font-family: var(--mono);
+    background: var(--surface); border: 1px solid var(--border);
+    padding: 1px 5px; border-radius: 3px;
+    font-size: 11px; color: var(--teal);
+  }
+
+  /* ── SEARCH ── */
+  .search-bar {
+    width: 100%; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 14px; color: var(--text);
+    font-family: var(--sans); font-size: 12px; margin-bottom: 16px;
+    outline: none; transition: border-color .15s;
+  }
+  .search-bar:focus { border-color: var(--teal); }
+  .search-bar::placeholder { color: var(--muted); }
+
+  /* ── FILE TOOL BOX ── */
+  .file-tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .file-tool-card {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 14px;
+  }
+  .file-tool-card .ft-title { font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .file-tool-card .ft-path  { font-family: var(--mono); font-size: 10px; color: var(--yellow); margin-bottom: 6px; }
+  .file-tool-card .ft-desc  { font-size: 11px; color: var(--muted); line-height: 1.5; }
+  .file-tool-card .ft-tool  { font-family: var(--mono); font-size: 10px; color: var(--purple); margin-top: 6px; }
+
+  /* ── FOOTER ── */
+  .footer {
+    background: var(--surface); border-top: 1px solid var(--border);
+    padding: 16px 32px; text-align: center;
+    font-size: 11px; color: var(--muted);
+  }
+  .footer a { color: var(--teal); text-decoration: none; }
+
+  @media (max-width: 768px) {
+    .card-grid { grid-template-columns: 1fr; }
+    .header { padding: 16px; }
+    .container { padding: 14px; }
+  }
+</style>
+
+<meta name="author" content="caar2oon">
+<meta name="copyright" content="(c) 2026 caar2oon. Licensed under CC BY-NC-ND 4.0.">
+<link rel="license" href="https://creativecommons.org/licenses/by-nc-nd/4.0/">
+<style id="cw-style">
+#cw-overlay{position:fixed;inset:0;pointer-events:none;z-index:2147483646;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='420' height='260'><text x='50%' y='50%' fill='%23ffffff' fill-opacity='0.05' font-family='monospace' font-size='20' font-weight='700' text-anchor='middle' transform='rotate(-28 210 130)'>© caar2oon · 2026</text></svg>");
+  background-repeat:repeat}
+#cw-badge{position:fixed;right:12px;bottom:12px;z-index:2147483647;
+  font:600 11px/1.4 ui-monospace,Menlo,Consolas,monospace;color:#cdd9e5;
+  background:rgba(13,17,23,.85);border:1px solid rgba(255,255,255,.18);
+  border-radius:6px;padding:5px 10px;backdrop-filter:blur(4px)}
+#cw-badge a{color:#61afef;text-decoration:none}
+#cw-foot{text-align:center;font:12px/1.6 system-ui,sans-serif;color:#8b949e;
+  padding:14px 20px 54px;border-top:1px solid rgba(255,255,255,.08)}
+#cw-foot a{color:#61afef;text-decoration:none}
+@media print{
+  #cw-overlay{position:fixed;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='420' height='260'><text x='50%' y='50%' fill='%23000000' fill-opacity='0.08' font-family='monospace' font-size='20' font-weight='700' text-anchor='middle' transform='rotate(-28 210 130)'>© caar2oon · 2026</text></svg>");
+    -webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #cw-badge{color:#000;background:#fff;border-color:#999}
+}
+@media (max-width:600px){#cw-badge{font-size:10px;right:6px;bottom:6px}}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════ HEADER -->
+<div class="header">
+  <div class="header-top">
+    <div class="header-icon"> </div>
+    <div>
+      <h1>iOS MASTG Security Testing Cheat Sheet</h1>
+      <p>OWASP MASVS v2.0 · Complete Static &amp; Dynamic Analysis Guide for Beginners</p>
+    </div>
+  </div>
+  <div class="badges">
+    <span class="badge badge-blue">MASTG v1.7.0</span>
+    <span class="badge badge-green">MASVS v2.0.0</span>
+    <span class="badge badge-teal">iOS Only</span>
+    <span class="badge badge-purple">Swift / Obj-C</span>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════ TABS -->
+<div class="tab-nav">
+  <button class="tab-btn active" onclick="switchTab('static',this)">🔬 Static Analysis</button>
+  <button class="tab-btn" onclick="switchTab('dynamic',this)">⚡ Dynamic Analysis</button>
+  <button class="tab-btn" onclick="switchTab('tools',this)">🛠️ Tools Setup</button>
+  <button class="tab-btn" onclick="switchTab('howto',this)">📖 File Types &amp; How to Read</button>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════════
+     STATIC ANALYSIS TAB
+══════════════════════════════════════════════════════════════════════ -->
+<div class="tab-panel active" id="tab-static">
+<div class="container">
+
+  <div class="intro-card">
+    <h3>📌 iOS Static Analysis — How it works</h3>
+    <p>Static analysis means reading the app's files <strong>without running it</strong>. You extract the IPA, inspect property list files (.plist), binary files, Swift/Obj-C source strings, and configuration files. Unlike Android's JADX, iOS uses several different tools depending on the file type.</p>
+    <ul>
+      <li>📄 <strong>.plist files</strong> → Use <strong>PlistEdit Pro</strong> (Mac) / <strong>plistutil</strong> (Linux) / Xcode</li>
+      <li>🔍 <strong>Strings in binary</strong> → Use <strong>strings</strong> command or <strong>MobSF</strong></li>
+      <li>📦 <strong>IPA contents</strong> → Unzip the IPA, browse the Payload folder</li>
+      <li>🔄 <strong>Obj-C/Swift decompile</strong> → <strong>Hopper Disassembler</strong> or <strong>Ghidra</strong></li>
+      <li>🔴 REPORT = Vulnerability, write it up</li>
+      <li>🟡 CONTEXT = Needs manual review</li>
+      <li>🟢 SAFE = Expected, do not report</li>
+    </ul>
+  </div>
+
+  <div class="legend">
+    <span class="legend-title">Test Type:</span>
+    <span class="legend-item"><span class="type-pill type-static">STATIC</span> File / binary inspection</span>
+    <span class="legend-item"><span class="type-pill type-dynamic">DYNAMIC</span> Runtime / Frida</span>
+    <span class="legend-item"><span class="type-pill type-both">BOTH</span> Static + Dynamic</span>
+    <span style="margin-left:auto"></span>
+    <span class="legend-title">Verdict:</span>
+    <span class="legend-item"><span class="dot dot-red"></span> REPORT</span>
+    <span class="legend-item"><span class="dot dot-yellow"></span> CONTEXT</span>
+    <span class="legend-item"><span class="dot dot-green"></span> SAFE</span>
+  </div>
+
+  <input class="search-bar" id="staticSearch" placeholder="🔍  Filter tests — type keyword, test name, or MASVS category..." oninput="filterCards()">
+
+  <!-- ══ STORAGE ══ -->
+  <div class="section-heading">
+    <h2>💾 MASVS-STORAGE — Sensitive Data Storage</h2>
+    <span class="section-tag">STORAGE</span>
+    <span class="count-badge">6 tests</span>
+  </div>
+  <div class="card-grid">
+
+    <div class="card" data-tags="nsuserdefaults userdefaults plist sensitive password token storage">
+      <div class="card-header">
+        <span class="card-id">STOR-01</span>
+        <span class="card-title">Sensitive Data in NSUserDefaults</span>
+        <span class="card-type"><span class="type-pill type-both">BOTH</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">NSUserDefaults stores key-value data as a plaintext <code>.plist</code> file on the device. Any process with access to the device (backup, jailbreak) can read it. Never store passwords, tokens, or PII here.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search strings in binary / source</div>
+          <div class="kw-list">
+            <span class="kw kw-red">NSUserDefaults</span>
+            <span class="kw kw-red">UserDefaults.standard</span>
+            <span class="kw kw-red">setObject:forKey</span>
+            <span class="kw kw-red">set(_:forKey:)</span>
+            <span class="kw kw-yellow">synchronize</span>
+          </div>
+        </div>
+        <div class="kw-section">
+          <div class="kw-label">Plist file to check on device</div>
+          <div class="kw-list">
+            <span class="kw kw-teal">/var/mobile/Containers/Data/Application/&lt;UUID&gt;/Library/Preferences/&lt;bundle-id&gt;.plist</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>setObject:forKey:"authToken"</code></td><td class="v-found">🔴 REPORT</td><td>Auth token in plaintext plist</td></tr>
+          <tr><td><code>set(password, forKey: "userPassword")</code></td><td class="v-found">🔴 REPORT</td><td>Password stored insecurely</td></tr>
+          <tr><td><code>set(true, forKey: "hasCompletedOnboarding")</code></td><td class="v-safe">🟢 SAFE</td><td>Non-sensitive boolean preference</td></tr>
+          <tr><td>Encrypted value stored in UserDefaults</td><td class="v-safe">🟢 SAFE</td><td>Data protected before storage</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="keychain ksecclass ksecvaluedatakey kSecAttrAccessibleWhenUnlocked kSecAttrAccessible sensitive credential">
+      <div class="card-header">
+        <span class="card-id">STOR-02</span>
+        <span class="card-title">Insecure Keychain Usage / Missing Keychain</span>
+        <span class="card-type"><span class="type-pill type-both">BOTH</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">The iOS Keychain is the correct place to store sensitive data (passwords, tokens, certs). Issues arise when: (1) sensitive data goes to UserDefaults instead, or (2) Keychain accessibility is set too permissively (e.g. <code>kSecAttrAccessibleAlways</code>).</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in strings / binary</div>
+          <div class="kw-list">
+            <span class="kw kw-green">kSecClass</span>
+            <span class="kw kw-green">SecItemAdd</span>
+            <span class="kw kw-green">SecItemCopyMatching</span>
+            <span class="kw kw-red">kSecAttrAccessibleAlways</span>
+            <span class="kw kw-red">kSecAttrAccessibleAlwaysThisDeviceOnly</span>
+            <span class="kw kw-yellow">kSecAttrAccessibleWhenUnlocked</span>
+            <span class="kw kw-yellow">kSecAttrAccessibleAfterFirstUnlock</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>kSecAttrAccessibleAlways</code></td><td class="v-found">🔴 REPORT</td><td>Item readable even when device is locked — no protection</td></tr>
+          <tr><td>Password stored in NSUserDefaults, not Keychain</td><td class="v-found">🔴 REPORT</td><td>Keychain bypassed, data in plaintext plist</td></tr>
+          <tr><td><code>kSecAttrAccessibleWhenUnlockedThisDeviceOnly</code></td><td class="v-safe">🟢 SAFE</td><td>Best practice — locked + non-migratable</td></tr>
+          <tr><td><code>kSecAttrAccessibleAfterFirstUnlock</code></td><td class="v-ctx">🟡 CONTEXT</td><td>OK for background tasks; check if required</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="nslog print log debug swift objc sensitive logging crash report">
+      <div class="card-header">
+        <span class="card-id">STOR-03</span>
+        <span class="card-title">Sensitive Data in Logs</span>
+        <span class="card-type"><span class="type-pill type-both">BOTH</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">iOS system logs (<code>NSLog</code>, <code>print()</code>) are readable by any app on a non-jailbroken device via the Console app, and on jailbroken devices via terminal. Credentials and tokens in logs = data leak.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in strings / binary</div>
+          <div class="kw-list">
+            <span class="kw kw-red">NSLog</span>
+            <span class="kw kw-red">print(</span>
+            <span class="kw kw-red">debugPrint</span>
+            <span class="kw kw-red">os_log</span>
+            <span class="kw kw-yellow">Logger(</span>
+            <span class="kw kw-yellow">dump(</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>NSLog(@"password: %@", password)</code></td><td class="v-found">🔴 REPORT</td><td>Password printed to system log</td></tr>
+          <tr><td><code>print("token: \(authToken)")</code></td><td class="v-found">🔴 REPORT</td><td>Token in Swift print — visible in Console app</td></tr>
+          <tr><td><code>NSLog(@"User tapped button")</code></td><td class="v-safe">🟢 SAFE</td><td>Non-sensitive UI event, no data leakage</td></tr>
+          <tr><td>Logs wrapped in <code>#if DEBUG</code> only</td><td class="v-safe">🟢 SAFE</td><td>Stripped from release build</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="coredata sqlite persistent store nsmanagedobject sensitive database storage">
+      <div class="card-header">
+        <span class="card-id">STOR-04</span>
+        <span class="card-title">Sensitive Data in Core Data / SQLite</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">Core Data and raw SQLite databases are stored as files in the app's Documents or Library folder. If sensitive data is saved without encryption, an attacker with device access (iTunes backup, jailbreak) can extract the entire database.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in binary / source</div>
+          <div class="kw-list">
+            <span class="kw kw-yellow">NSPersistentStoreCoordinator</span>
+            <span class="kw kw-yellow">NSManagedObjectContext</span>
+            <span class="kw kw-yellow">sqlite3_open</span>
+            <span class="kw kw-red">NSPersistentStoreFileProtectionKey</span>
+            <span class="kw kw-green">NSFileProtectionComplete</span>
+            <span class="kw kw-red">NSFileProtectionNone</span>
+          </div>
+        </div>
+        <div class="kw-section">
+          <div class="kw-label">File path to check</div>
+          <div class="kw-list">
+            <span class="kw kw-teal">/var/mobile/Containers/Data/Application/&lt;UUID&gt;/Library/Application Support/*.sqlite</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>NSFileProtectionNone</code> on store</td><td class="v-found">🔴 REPORT</td><td>DB readable even when device is locked</td></tr>
+          <tr><td>Sensitive columns visible in extracted .sqlite</td><td class="v-found">🔴 REPORT</td><td>Plaintext sensitive data on disk</td></tr>
+          <tr><td><code>NSFileProtectionComplete</code> set</td><td class="v-safe">🟢 SAFE</td><td>File encrypted by iOS when device locked</td></tr>
+          <tr><td>SQLCipher used</td><td class="v-safe">🟢 SAFE</td><td>Database level encryption</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="screenshot background app switcher UIScreen snapshot sensitive FLAG_SECURE allowScreenshot">
+      <div class="card-header">
+        <span class="card-id">STOR-05</span>
+        <span class="card-title">Sensitive Data in App Switcher Screenshot</span>
+        <span class="card-type"><span class="card-type"><span class="type-pill type-both">BOTH</span></span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">When you press the Home button, iOS takes a screenshot of the current screen for the app switcher. If a sensitive screen (banking, password) is showing, this screenshot is stored on disk and can be extracted.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in source / binary</div>
+          <div class="kw-list">
+            <span class="kw kw-green">applicationWillResignActive</span>
+            <span class="kw kw-green">applicationDidEnterBackground</span>
+            <span class="kw kw-red">No blur overlay on background</span>
+            <span class="kw kw-yellow">UIScreen.main.snapshotView</span>
+          </div>
+        </div>
+        <div class="kw-section">
+          <div class="kw-label">Screenshot cache path to check</div>
+          <div class="kw-list">
+            <span class="kw kw-teal">/var/mobile/Containers/Data/Application/&lt;UUID&gt;/Library/Caches/Snapshots/</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>Screenshot in Snapshots/ folder shows sensitive data</td><td class="v-found">🔴 REPORT</td><td>Sensitive screen captured and stored on disk</td></tr>
+          <tr><td>App covers screen with blur/logo on resign active</td><td class="v-safe">🟢 SAFE</td><td>Screen obscured before screenshot taken</td></tr>
+          <tr><td>Snapshots/ folder empty or shows only splash</td><td class="v-safe">🟢 SAFE</td><td>Screen protection implemented</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="pasteboard clipboard UIPasteboard sensitive password copy paste">
+      <div class="card-header">
+        <span class="card-id">STOR-06</span>
+        <span class="card-title">Sensitive Data in Clipboard (Pasteboard)</span>
+        <span class="card-type"><span class="type-pill type-both">BOTH</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">iOS universal clipboard can sync to other Apple devices via Handoff. If password fields allow copying, that data is readable by any app that accesses the clipboard — especially risky with iCloud Handoff enabled.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in binary / source</div>
+          <div class="kw-list">
+            <span class="kw kw-red">UIPasteboard.general</span>
+            <span class="kw kw-red">UIPasteboard.generalPasteboard</span>
+            <span class="kw kw-yellow">isSecureTextEntry</span>
+            <span class="kw kw-green">isSecureTextEntry = true</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>Password field with <code>isSecureTextEntry = false</code></td><td class="v-found">🔴 REPORT</td><td>User can copy password to clipboard</td></tr>
+          <tr><td><code>UIPasteboard.general.string = token</code></td><td class="v-found">🔴 REPORT</td><td>App explicitly writes sensitive data to clipboard</td></tr>
+          <tr><td><code>isSecureTextEntry = true</code> on password field</td><td class="v-safe">🟢 SAFE</td><td>Copy disabled by iOS for secure fields</td></tr>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══ CRYPTO ══ -->
+  <div class="section-heading">
+    <h2>🔐 MASVS-CRYPTO — Cryptography</h2>
+    <span class="section-tag">CRYPTO</span>
+    <span class="count-badge">4 tests</span>
+  </div>
+  <div class="card-grid">
+
+    <div class="card" data-tags="ccrypt CommonCrypto kCCAlgorithmDES kCCAlgorithmRC4 MD5 SHA1 ECB weak cipher algorithm">
+      <div class="card-header">
+        <span class="card-id">CRYP-01</span>
+        <span class="card-title">Weak / Deprecated Cryptographic Algorithms</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">CommonCrypto constants in the binary reveal which algorithms are used. DES, 3DES, RC4, MD5, and SHA-1 are broken or weak for security use. Look for these constant names in the binary strings.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search strings in binary (run: <code>strings AppName | grep -i ...</code>)</div>
+          <div class="kw-list">
+            <span class="kw kw-red">kCCAlgorithmDES</span>
+            <span class="kw kw-red">kCCAlgorithm3DES</span>
+            <span class="kw kw-red">kCCAlgorithmRC4</span>
+            <span class="kw kw-red">kCCOptionECBMode</span>
+            <span class="kw kw-red">CC_MD5</span>
+            <span class="kw kw-red">CC_SHA1</span>
+            <span class="kw kw-green">kCCAlgorithmAES</span>
+            <span class="kw kw-green">CC_SHA256</span>
+            <span class="kw kw-green">SecKeyCreateWithData</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>kCCAlgorithmDES</code> in binary strings</td><td class="v-found">🔴 REPORT</td><td>DES is 56-bit, trivially brute-forced</td></tr>
+          <tr><td><code>CC_MD5</code> used for password hashing</td><td class="v-found">🔴 REPORT</td><td>MD5 is cryptographically broken</td></tr>
+          <tr><td><code>kCCOptionECBMode</code></td><td class="v-found">🔴 REPORT</td><td>ECB mode leaks patterns in ciphertext</td></tr>
+          <tr><td><code>CC_MD5</code> for a non-security file checksum</td><td class="v-ctx">🟡 CONTEXT</td><td>Not a vuln if not used for security</td></tr>
+          <tr><td><code>kCCAlgorithmAES</code> with GCM / CCM mode</td><td class="v-safe">🟢 SAFE</td><td>Modern, authenticated encryption</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="hardcoded key secret password static let var aes iv salt base64 embedded credential">
+      <div class="card-header">
+        <span class="card-id">CRYP-02</span>
+        <span class="card-title">Hardcoded Cryptographic Keys</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">Keys embedded in the binary as string literals or byte arrays can be extracted by anyone who runs the <code>strings</code> command on the binary. Keys must be generated at runtime, derived from user input, or fetched securely from a server.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search with: <code>strings AppBinary | grep -iE "key|secret|pass|token"</code></div>
+          <div class="kw-list">
+            <span class="kw kw-red">let encryptionKey =</span>
+            <span class="kw kw-red">static let secret</span>
+            <span class="kw kw-red">kSecValueData</span>
+            <span class="kw kw-yellow">SecKeyCreateFromData</span>
+            <span class="kw kw-green">SecKeyCreateRandomKey</span>
+            <span class="kw kw-green">kSecAttrTokenIDSecureEnclave</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>let key = "MySecretAESKey16"</code> in source/binary</td><td class="v-found">🔴 REPORT</td><td>Key is extractable from the binary</td></tr>
+          <tr><td>Base64-looking string near crypto calls in binary</td><td class="v-ctx">🟡 CONTEXT</td><td>May be a hardcoded key — investigate further</td></tr>
+          <tr><td>Key generated via <code>SecKeyCreateRandomKey</code></td><td class="v-safe">🟢 SAFE</td><td>Randomly generated at runtime</td></tr>
+          <tr><td>Secure Enclave used (<code>kSecAttrTokenIDSecureEnclave</code>)</td><td class="v-safe">🟢 SAFE</td><td>Hardware-protected key — cannot be extracted</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="securerandom arc4random rand random srand seed nonce iv predictable">
+      <div class="card-header">
+        <span class="card-id">CRYP-03</span>
+        <span class="card-title">Weak Random Number Generation</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc"><code>rand()</code>, <code>srand()</code>, and <code>random()</code> are not cryptographically secure. For security-sensitive operations use <code>SecRandomCopyBytes</code> (iOS equivalent of SecureRandom).</p>
+        <div class="kw-section">
+          <div class="kw-label">Search strings in binary</div>
+          <div class="kw-list">
+            <span class="kw kw-red">rand()</span>
+            <span class="kw kw-red">srand(</span>
+            <span class="kw kw-red">random()</span>
+            <span class="kw kw-yellow">arc4random</span>
+            <span class="kw kw-green">SecRandomCopyBytes</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>rand()</code> used for token/nonce/IV generation</td><td class="v-found">🔴 REPORT</td><td>Predictable output — not safe for crypto</td></tr>
+          <tr><td><code>arc4random_uniform()</code> for security purpose</td><td class="v-ctx">🟡 CONTEXT</td><td>Better than rand() but not ideal for crypto</td></tr>
+          <tr><td><code>SecRandomCopyBytes</code> for IVs and tokens</td><td class="v-safe">🟢 SAFE</td><td>iOS cryptographically secure RNG</td></tr>
+          <tr><td><code>arc4random()</code> for game animations</td><td class="v-safe">🟢 SAFE</td><td>Non-security use, acceptable</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="secure enclave SecKey keychain kSecAttrTokenIDSecureEnclave biometric key management">
+      <div class="card-header">
+        <span class="card-id">CRYP-04</span>
+        <span class="card-title">Improper Key Management</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">Cryptographic keys must be stored in the iOS Keychain or Secure Enclave — not in UserDefaults, plist files, or the app sandbox. The Secure Enclave provides hardware-backed key storage on modern iPhones.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in binary / source</div>
+          <div class="kw-list">
+            <span class="kw kw-green">kSecAttrTokenIDSecureEnclave</span>
+            <span class="kw kw-green">SecItemAdd</span>
+            <span class="kw kw-red">UserDefaults.standard.set.*key</span>
+            <span class="kw kw-red">write(to:)</span>
+            <span class="kw kw-yellow">kSecClassKey</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>Crypto key written to UserDefaults or file</td><td class="v-found">🔴 REPORT</td><td>Key accessible outside secure storage</td></tr>
+          <tr><td>Key stored with <code>SecItemAdd</code> + <code>kSecClassKey</code></td><td class="v-safe">🟢 SAFE</td><td>Key in Keychain — correct approach</td></tr>
+          <tr><td>Secure Enclave key with biometric protection</td><td class="v-safe">🟢 SAFE</td><td>Best practice — hardware + biometric guard</td></tr>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══ AUTH ══ -->
+  <div class="section-heading">
+    <h2>🔑 MASVS-AUTH — Authentication &amp; Authorization</h2>
+    <span class="section-tag">AUTH</span>
+    <span class="count-badge">3 tests</span>
+  </div>
+  <div class="card-grid">
+
+    <div class="card" data-tags="LocalAuthentication LAContext biometry Touch ID Face ID evaluatePolicy kLAContextInteractionNotAllowed">
+      <div class="card-header">
+        <span class="card-id">AUTH-01</span>
+        <span class="card-title">Biometric / Local Authentication (LocalAuthentication)</span>
+        <span class="card-type"><span class="type-pill type-both">BOTH</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">iOS biometrics use the <code>LocalAuthentication</code> framework. The correct implementation ties biometric success to unlocking a Keychain item. A bad implementation simply checks a boolean result from <code>evaluatePolicy</code> — easily bypassed.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in binary / source</div>
+          <div class="kw-list">
+            <span class="kw kw-red">LAContext</span>
+            <span class="kw kw-red">evaluatePolicy</span>
+            <span class="kw kw-red">deviceOwnerAuthentication</span>
+            <span class="kw kw-yellow">kSecAccessControlBiometryAny</span>
+            <span class="kw kw-green">kSecAccessControlBiometryCurrentSet</span>
+            <span class="kw kw-green">SecAccessControlCreateWithFlags</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>evaluatePolicy</code> result directly grants access (boolean flag)</td><td class="v-found">🔴 REPORT</td><td>Bypass with Frida hook on evaluatePolicy</td></tr>
+          <tr><td>Biometric used only to unlock a Keychain item</td><td class="v-safe">🟢 SAFE</td><td>Crypto-bound — bypass doesn't help attacker</td></tr>
+          <tr><td><code>kSecAccessControlBiometryCurrentSet</code></td><td class="v-safe">🟢 SAFE</td><td>Invalidated if new fingerprint enrolled</td></tr>
+          <tr><td><code>kSecAccessControlBiometryAny</code></td><td class="v-ctx">🟡 CONTEXT</td><td>Allows any enrolled biometric — acceptable but weaker</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="hardcoded credentials username password api key secret info.plist embedded token">
+      <div class="card-header">
+        <span class="card-id">AUTH-02</span>
+        <span class="card-title">Hardcoded Credentials / API Keys</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">API keys, passwords, and tokens embedded in the IPA (in source strings, Info.plist, or configuration plist files) are extractable by simply unzipping the IPA. This is one of the most common iOS findings.</p>
+        <div class="kw-section">
+          <div class="kw-label">Check: Info.plist + run <code>strings</code> on binary</div>
+          <div class="kw-list">
+            <span class="kw kw-red">APIKey</span>
+            <span class="kw kw-red">apiSecret</span>
+            <span class="kw kw-red">clientSecret</span>
+            <span class="kw kw-red">password</span>
+            <span class="kw kw-red">Authorization</span>
+            <span class="kw kw-yellow">GoogleApiKey</span>
+            <span class="kw kw-yellow">FirebaseAppID</span>
+            <span class="kw kw-yellow">AWSAccessKey</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>API key in Info.plist as plain string</td><td class="v-found">🔴 REPORT</td><td>Extractable from unzipped IPA</td></tr>
+          <tr><td>Hardcoded password string in binary</td><td class="v-found">🔴 REPORT</td><td>Visible with <code>strings</code> command</td></tr>
+          <tr><td>Key fetched from server at runtime</td><td class="v-safe">🟢 SAFE</td><td>Not embedded in app binary</td></tr>
+          <tr><td>Development/test keys in debug config only</td><td class="v-ctx">🟡 CONTEXT</td><td>Verify these don't ship in release IPA</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="url scheme custom scheme deep link openurl handleopenurl oauth redirect universal link">
+      <div class="card-header">
+        <span class="card-id">AUTH-03</span>
+        <span class="card-title">Insecure Custom URL Scheme / Universal Links</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">Custom URL schemes (e.g. <code>myapp://</code>) registered in Info.plist can be invoked by any app. If OAuth tokens or session data are passed via URL scheme without state validation, they can be intercepted or forged.</p>
+        <div class="kw-section">
+          <div class="kw-label">Check Info.plist key: CFBundleURLSchemes</div>
+          <div class="kw-list">
+            <span class="kw kw-yellow">CFBundleURLSchemes</span>
+            <span class="kw kw-yellow">CFBundleURLTypes</span>
+            <span class="kw kw-red">handleOpenURL</span>
+            <span class="kw kw-red">openURL</span>
+            <span class="kw kw-yellow">application:openURL:options</span>
+            <span class="kw kw-green">NSUserActivity</span>
+            <span class="kw kw-green">apple-app-site-association</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>OAuth callback via URL scheme without state param</td><td class="v-found">🔴 REPORT</td><td>CSRF / token hijacking via URL scheme</td></tr>
+          <tr><td>Token passed directly in URL scheme parameter</td><td class="v-found">🔴 REPORT</td><td>Any app can register the same scheme</td></tr>
+          <tr><td>Universal Links used (HTTPS-based, domain verified)</td><td class="v-safe">🟢 SAFE</td><td>Only one app per domain — not hijackable</td></tr>
+          <tr><td>State parameter validated in OAuth callback</td><td class="v-safe">🟢 SAFE</td><td>CSRF protection in place</td></tr>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══ NETWORK ══ -->
+  <div class="section-heading">
+    <h2>🌐 MASVS-NETWORK — Network Communication</h2>
+    <span class="section-tag">NETWORK</span>
+    <span class="count-badge">4 tests</span>
+  </div>
+  <div class="card-grid">
+
+    <div class="card" data-tags="ATS NSAllowsArbitraryLoads NSExceptionAllowsInsecureHTTPLoads http cleartext info.plist network">
+      <div class="card-header">
+        <span class="card-id">NET-01</span>
+        <span class="card-title">App Transport Security (ATS) Disabled</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">iOS enforces HTTPS by default via App Transport Security (ATS). Developers sometimes disable ATS in Info.plist to allow HTTP or to skip certificate validation. Always check Info.plist for ATS exceptions.</p>
+        <div class="kw-section">
+          <div class="kw-label">Check in Info.plist</div>
+          <div class="kw-list">
+            <span class="kw kw-red">NSAllowsArbitraryLoads</span>
+            <span class="kw kw-red">NSExceptionAllowsInsecureHTTPLoads</span>
+            <span class="kw kw-red">NSAllowsArbitraryLoadsForMedia</span>
+            <span class="kw kw-red">NSAllowsArbitraryLoadsInWebContent</span>
+            <span class="kw kw-yellow">NSAppTransportSecurity</span>
+            <span class="kw kw-yellow">NSExceptionDomains</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See in Info.plist</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>NSAllowsArbitraryLoads = true</code></td><td class="v-found">🔴 REPORT</td><td>ATS fully disabled — HTTP allowed everywhere</td></tr>
+          <tr><td><code>NSExceptionAllowsInsecureHTTPLoads = true</code> for a domain</td><td class="v-ctx">🟡 CONTEXT</td><td>HTTP allowed for specific domain — check if necessary</td></tr>
+          <tr><td>No ATS exceptions (default)</td><td class="v-safe">🟢 SAFE</td><td>iOS enforces HTTPS by default</td></tr>
+          <tr><td>Exception only for localhost / dev domain</td><td class="v-ctx">🟡 CONTEXT</td><td>Check if dev exception ships in release</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="ssl pinning certificate NSURLSession URLSession validation didReceiveChallenge trust delegate">
+      <div class="card-header">
+        <span class="card-id">NET-02</span>
+        <span class="card-title">SSL Certificate Validation Bypass</span>
+        <span class="card-type"><span class="type-pill type-both">BOTH</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">The <code>URLSession</code> delegate method <code>didReceiveChallenge</code> can override certificate validation. If it calls <code>completionHandler(.useCredential, ...)</code> without checking the cert, it accepts <strong>any</strong> certificate including attacker-controlled ones.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in binary / source</div>
+          <div class="kw-list">
+            <span class="kw kw-red">didReceiveChallenge</span>
+            <span class="kw kw-red">useCredential</span>
+            <span class="kw kw-red">continueWithoutCredentialForAuthenticationChallenge</span>
+            <span class="kw kw-red">allowInvalidCertificates</span>
+            <span class="kw kw-yellow">SecTrustEvaluate</span>
+            <span class="kw kw-yellow">NSURLAuthenticationChallenge</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>completionHandler(.useCredential, URLCredential(trust: serverTrust!))</code> with no checks</td><td class="v-found">🔴 REPORT</td><td>Accepts any certificate — MITM possible</td></tr>
+          <tr><td><code>allowInvalidCertificates = true</code></td><td class="v-found">🔴 REPORT</td><td>Explicitly allows invalid certs</td></tr>
+          <tr><td>Default URLSession (no delegate override)</td><td class="v-safe">🟢 SAFE</td><td>iOS validates certs correctly by default</td></tr>
+          <tr><td><code>SecTrustEvaluateWithError</code> properly checked</td><td class="v-safe">🟢 SAFE</td><td>Correct validation implemented</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="certificate pinning TrustKit TrustPinnedCertificates NSPinnedDomains public key pin hash sha256">
+      <div class="card-header">
+        <span class="card-id">NET-03</span>
+        <span class="card-title">Certificate Pinning</span>
+        <span class="card-type"><span class="type-pill type-both">BOTH</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">Pinning ties the app to a specific server certificate/public key, blocking MITM even with trusted CA certs. iOS supports native pinning via Info.plist (NSPinnedDomains) or via libraries like TrustKit.</p>
+        <div class="kw-section">
+          <div class="kw-label">Check Info.plist / binary</div>
+          <div class="kw-list">
+            <span class="kw kw-green">NSPinnedDomains</span>
+            <span class="kw kw-green">NSPinnedLeafIdentities</span>
+            <span class="kw kw-green">NSPinnedCAIdentities</span>
+            <span class="kw kw-green">TrustKit</span>
+            <span class="kw kw-yellow">kTSKPublicKeyHashes</span>
+            <span class="kw kw-yellow">sha256</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>No NSPinnedDomains, no TrustKit (high-security app)</td><td class="v-ctx">🟡 CONTEXT</td><td>L2 requirement — report for sensitive apps</td></tr>
+          <tr><td>NSPinnedDomains with leaf/CA cert hash</td><td class="v-safe">🟢 SAFE</td><td>Native OS-level pinning</td></tr>
+          <tr><td>TrustKit with <code>kTSKPublicKeyHashes</code></td><td class="v-safe">🟢 SAFE</td><td>Library-based pinning in place</td></tr>
+          <tr><td>Pinning bypassed by Objection easily</td><td class="v-ctx">🟡 CONTEXT</td><td>Pinning weak — report as resilience finding</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="TLS SSLv3 TLSv1 TLSv1.0 cipher protocol weak version kSSLProtocol NSURLSession">
+      <div class="card-header">
+        <span class="card-id">NET-04</span>
+        <span class="card-title">Weak TLS Version / Cipher Suite</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">ATS enforces TLS 1.2+ by default. But if the app uses low-level <code>SSLContext</code> or overrides TLS settings, it may downgrade to TLS 1.0/1.1 which have known vulnerabilities.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in binary strings</div>
+          <div class="kw-list">
+            <span class="kw kw-red">kSSLProtocol3</span>
+            <span class="kw kw-red">kTLSProtocol1</span>
+            <span class="kw kw-red">kTLSProtocol11</span>
+            <span class="kw kw-yellow">SSLSetProtocolVersionMin</span>
+            <span class="kw kw-yellow">SSLSetProtocolVersionMax</span>
+            <span class="kw kw-yellow">NSExceptionMinimumTLSVersion</span>
+            <span class="kw kw-red">TLSv1.0</span>
+            <span class="kw kw-red">TLSv1.1</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>NSExceptionMinimumTLSVersion = "TLSv1.0"</code></td><td class="v-found">🔴 REPORT</td><td>Allows deprecated TLS 1.0 — BEAST, POODLE risk</td></tr>
+          <tr><td><code>kTLSProtocol1</code> set as min version</td><td class="v-found">🔴 REPORT</td><td>TLS 1.0 explicitly enabled in code</td></tr>
+          <tr><td>Default ATS (no TLS version exceptions)</td><td class="v-safe">🟢 SAFE</td><td>iOS enforces TLS 1.2+ by default via ATS</td></tr>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══ PLATFORM ══ -->
+  <div class="section-heading">
+    <h2>📱 MASVS-PLATFORM — Platform Interaction</h2>
+    <span class="section-tag">PLATFORM</span>
+    <span class="count-badge">7 tests</span>
+  </div>
+  <div class="card-grid">
+
+    <div class="card" data-tags="UIWebView WKWebView JavaScriptEnabled javaScriptEnabled allowUniversalAccessFromFileURLs WKUserContentController evaluateJavaScript">
+      <div class="card-header">
+        <span class="card-id">PLAT-01</span>
+        <span class="card-title">Insecure WebView (UIWebView / WKWebView)</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc"><code>UIWebView</code> is fully deprecated (use WKWebView). Both can be misconfigured to allow JS injection, file access, or native bridge exposure. Check for JavaScript interfaces and file access settings.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in binary / source</div>
+          <div class="kw-list">
+            <span class="kw kw-red">UIWebView</span>
+            <span class="kw kw-red">addScriptMessageHandler</span>
+            <span class="kw kw-red">allowUniversalAccessFromFileURLs</span>
+            <span class="kw kw-yellow">WKWebView</span>
+            <span class="kw kw-yellow">evaluateJavaScript</span>
+            <span class="kw kw-yellow">javaScriptEnabled</span>
+            <span class="kw kw-yellow">WKUserContentController</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>UIWebView</code> used in app</td><td class="v-found">🔴 REPORT</td><td>Deprecated, insecure — migrate to WKWebView</td></tr>
+          <tr><td><code>allowUniversalAccessFromFileURLs = true</code></td><td class="v-found">🔴 REPORT</td><td>JS can read any local file</td></tr>
+          <tr><td><code>addScriptMessageHandler</code> on untrusted content</td><td class="v-found">🔴 REPORT</td><td>JS can call native Swift/ObjC methods</td></tr>
+          <tr><td>WKWebView loading only trusted, controlled content</td><td class="v-safe">🟢 SAFE</td><td>No external/user-controlled URLs loaded</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="info.plist permissions NSCameraUsageDescription NSMicrophoneUsageDescription NSLocationUsageDescription NSContactsUsageDescription">
+      <div class="card-header">
+        <span class="card-id">PLAT-02</span>
+        <span class="card-title">Overprivileged Permissions in Info.plist</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">iOS permissions are declared in Info.plist with usage description strings. Apps should only request permissions they actually need. Check for dangerous permissions unrelated to the app's functionality.</p>
+        <div class="kw-section">
+          <div class="kw-label">Open Info.plist and search for NSXxxUsageDescription keys</div>
+          <div class="kw-list">
+            <span class="kw kw-yellow">NSCameraUsageDescription</span>
+            <span class="kw kw-yellow">NSMicrophoneUsageDescription</span>
+            <span class="kw kw-yellow">NSLocationWhenInUseUsageDescription</span>
+            <span class="kw kw-yellow">NSContactsUsageDescription</span>
+            <span class="kw kw-yellow">NSPhotoLibraryUsageDescription</span>
+            <span class="kw kw-red">NSLocationAlwaysUsageDescription</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>NSMicrophoneUsageDescription in a calculator app</td><td class="v-found">🔴 REPORT</td><td>No legitimate use — possible surveillance risk</td></tr>
+          <tr><td>NSLocationAlwaysUsageDescription in a basic utility app</td><td class="v-found">🔴 REPORT</td><td>Continuous background location — unnecessary</td></tr>
+          <tr><td>NSCameraUsageDescription in a QR scanner</td><td class="v-safe">🟢 SAFE</td><td>Permission needed for core functionality</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="extension keyboard third party custom keyboard inputView textField textView sensitive secure">
+      <div class="card-header">
+        <span class="card-id">PLAT-03</span>
+        <span class="card-title">Third-Party Keyboard / Autocorrect on Sensitive Fields</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">iOS allows third-party keyboards that can log keystrokes. Sensitive input fields must use <code>isSecureTextEntry = true</code> or disable autocorrect/autocomplete to prevent data leakage to keyboard extensions.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in binary / XIB / storyboard</div>
+          <div class="kw-list">
+            <span class="kw kw-green">isSecureTextEntry = true</span>
+            <span class="kw kw-green">secureTextEntry</span>
+            <span class="kw kw-red">autocorrectionType = .yes</span>
+            <span class="kw kw-yellow">autocorrectionType</span>
+            <span class="kw kw-yellow">textContentType</span>
+            <span class="kw kw-green">.password</span>
+            <span class="kw kw-green">.newPassword</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>Password field with <code>isSecureTextEntry = false</code></td><td class="v-found">🔴 REPORT</td><td>Password visible + copyable + autocorrected</td></tr>
+          <tr><td>Card number field with autocorrect enabled</td><td class="v-ctx">🟡 CONTEXT</td><td>Keyboard may cache card number</td></tr>
+          <tr><td><code>isSecureTextEntry = true</code> on password fields</td><td class="v-safe">🟢 SAFE</td><td>iOS prevents third-party keyboard access</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="IPC XPC NSXPCConnection NSExtension app group shared container userDefaults suiteName">
+      <div class="card-header">
+        <span class="card-id">PLAT-04</span>
+        <span class="card-title">Insecure IPC / App Extensions / App Groups</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">App Groups allow multiple apps (or app + extension) to share data in a shared container. If sensitive data is placed in a shared container accessible to a less-secure extension (e.g. a share extension), it leaks.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in binary / entitlements</div>
+          <div class="kw-list">
+            <span class="kw kw-yellow">com.apple.security.application-groups</span>
+            <span class="kw kw-yellow">UserDefaults(suiteName:</span>
+            <span class="kw kw-yellow">containerURL(forSecurityApplicationGroupIdentifier:</span>
+            <span class="kw kw-red">NSXPCConnection</span>
+            <span class="kw kw-yellow">CFMessagePort</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>Auth token in shared container UserDefaults</td><td class="v-found">🔴 REPORT</td><td>Any app in the group can read it</td></tr>
+          <tr><td>Shared container only has non-sensitive sync data</td><td class="v-safe">🟢 SAFE</td><td>No sensitive data in shared space</td></tr>
+          <tr><td>XPC with no input validation</td><td class="v-ctx">🟡 CONTEXT</td><td>Check if attacker can send crafted XPC messages</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="entitlements embedded.mobileprovision aps-environment get-task-allow keychain-access-groups com.apple.developer">
+      <div class="card-header">
+        <span class="card-id">PLAT-05</span>
+        <span class="card-title">Overprivileged Entitlements</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">Entitlements grant special iOS capabilities to an app. Dangerous entitlements like <code>get-task-allow</code> (allows debugger attachment) should never be in a release IPA. Extract with: <code>ldid -e AppBinary</code> or <code>codesign -d --entitlements - App.ipa</code></p>
+        <div class="kw-section">
+          <div class="kw-label">Run: <code>ldid -e Payload/AppName.app/AppName</code></div>
+          <div class="kw-list">
+            <span class="kw kw-red">get-task-allow = true</span>
+            <span class="kw kw-red">com.apple.private.security.no-sandbox</span>
+            <span class="kw kw-yellow">aps-environment = production</span>
+            <span class="kw kw-yellow">keychain-access-groups</span>
+            <span class="kw kw-yellow">com.apple.developer.team-identifier</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>get-task-allow = true</code> in release build</td><td class="v-found">🔴 REPORT</td><td>Allows debugger attach — like debuggable=true on Android</td></tr>
+          <tr><td><code>com.apple.private.security.no-sandbox</code></td><td class="v-found">🔴 REPORT</td><td>Removes iOS sandbox — huge security boundary removed</td></tr>
+          <tr><td><code>get-task-allow = false</code> in release</td><td class="v-safe">🟢 SAFE</td><td>Correct for production builds</td></tr>
+          <tr><td><code>aps-environment = development</code> in production IPA</td><td class="v-ctx">🟡 CONTEXT</td><td>Push notifications may not work but no direct security impact</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="deeplink universal link openurl oauth state parameter callback redirect forging">
+      <div class="card-header">
+        <span class="card-id">PLAT-06</span>
+        <span class="card-title">Sensitive Data Exposed via URL Scheme / Share Sheet</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">iOS Share Sheets and URL scheme handlers can pass data between apps. If tokens or sensitive data are included in shared URLs or pasteboard items without sanitization, they can leak to other apps in the sharing flow.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in binary / source</div>
+          <div class="kw-list">
+            <span class="kw kw-yellow">UIActivityViewController</span>
+            <span class="kw kw-red">open(_ url: URL</span>
+            <span class="kw kw-yellow">NSUserActivity</span>
+            <span class="kw kw-red">token</span>
+            <span class="kw kw-yellow">NSItemProvider</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>Auth token included in share sheet URL</td><td class="v-found">🔴 REPORT</td><td>Token shared to all installed apps</td></tr>
+          <tr><td>Share sheet only exposes user-intended content (text, image)</td><td class="v-safe">🟢 SAFE</td><td>No sensitive metadata included</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="jailbreak detection SVC ptrace sysctl kstat isiphone simulator cydia substrate bypass check">
+      <div class="card-header">
+        <span class="card-id">PLAT-07</span>
+        <span class="card-title">Missing Jailbreak Detection</span>
+        <span class="card-type"><span class="type-pill type-both">BOTH</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">On jailbroken devices, iOS sandbox, TLS, and file protections can all be bypassed. High-security apps (banking, payments) should detect jailbreaks and warn/block. Check if detection is present AND whether it's easily bypassable.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in binary strings</div>
+          <div class="kw-list">
+            <span class="kw kw-yellow">cydia</span>
+            <span class="kw kw-yellow">substrate</span>
+            <span class="kw kw-yellow">/Applications/Cydia.app</span>
+            <span class="kw kw-yellow">ptrace</span>
+            <span class="kw kw-yellow">sysctl</span>
+            <span class="kw kw-yellow">fork()</span>
+            <span class="kw kw-red">isJailbroken</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>No jailbreak detection (banking/finance app)</td><td class="v-ctx">🟡 CONTEXT</td><td>R requirement — report for high-risk apps</td></tr>
+          <tr><td>Check only looks for <code>/Applications/Cydia.app</code></td><td class="v-ctx">🟡 CONTEXT</td><td>Trivially bypassed — file doesn't exist on modern jailbreaks</td></tr>
+          <tr><td>Multiple checks: file paths + ptrace + sysctl + native</td><td class="v-safe">🟢 SAFE</td><td>Layered detection — harder to bypass</td></tr>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══ CODE ══ -->
+  <div class="section-heading">
+    <h2>💻 MASVS-CODE — Code Quality</h2>
+    <span class="section-tag">CODE</span>
+    <span class="count-badge">5 tests</span>
+  </div>
+  <div class="card-grid">
+
+    <div class="card" data-tags="sql injection sqlite3 query string concatenation format fmdb core data">
+      <div class="card-header">
+        <span class="card-id">CODE-01</span>
+        <span class="card-title">SQL Injection in SQLite / FMDB Queries</span>
+        <span class="card-type"><span class="type-pill type-both">BOTH</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">If user input is directly concatenated into SQL queries (whether using raw sqlite3, FMDB, or Core Data NSPredicate), an attacker can inject SQL to read or modify the local database.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in binary / source</div>
+          <div class="kw-list">
+            <span class="kw kw-red">sqlite3_exec</span>
+            <span class="kw kw-red">executeQuery</span>
+            <span class="kw kw-red">"SELECT * FROM" +</span>
+            <span class="kw kw-red">NSPredicate(format:</span>
+            <span class="kw kw-green">sqlite3_bind</span>
+            <span class="kw kw-green">executeQuery:withArgumentsInArray:</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>executeQuery("SELECT * FROM users WHERE name='" + input + "'")</code></td><td class="v-found">🔴 REPORT</td><td>String concatenation = SQL injection</td></tr>
+          <tr><td><code>NSPredicate(format: "name = %@", userInput)</code></td><td class="v-safe">🟢 SAFE</td><td>Parameterized — injection prevented</td></tr>
+          <tr><td>FMDB with <code>executeQuery:withArgumentsInArray:</code></td><td class="v-safe">🟢 SAFE</td><td>Parameterized query in FMDB</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="buffer overflow format string %s strcpy sprintf unsafe c function memory">
+      <div class="card-header">
+        <span class="card-id">CODE-02</span>
+        <span class="card-title">Unsafe C Functions / Buffer Overflow Risks</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">Legacy C functions like <code>strcpy</code>, <code>sprintf</code>, <code>gets</code> do not perform bounds checking and can cause buffer overflows. In iOS apps with C/C++ or Obj-C code, these are common memory safety issues.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in binary strings / symbols</div>
+          <div class="kw-list">
+            <span class="kw kw-red">strcpy</span>
+            <span class="kw kw-red">strcat</span>
+            <span class="kw kw-red">sprintf</span>
+            <span class="kw kw-red">gets</span>
+            <span class="kw kw-red">scanf</span>
+            <span class="kw kw-green">strlcpy</span>
+            <span class="kw kw-green">strlcat</span>
+            <span class="kw kw-green">snprintf</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>strcpy</code> used with user-supplied input</td><td class="v-found">🔴 REPORT</td><td>No bounds check — heap/stack buffer overflow</td></tr>
+          <tr><td><code>sprintf</code> with user-controlled format string</td><td class="v-found">🔴 REPORT</td><td>Format string vulnerability</td></tr>
+          <tr><td><code>strlcpy</code> or <code>snprintf</code> used instead</td><td class="v-safe">🟢 SAFE</td><td>Bounds-checked safe alternatives</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="binary protection PIE ASLR stack canary arc fortify nx bit otool">
+      <div class="card-header">
+        <span class="card-id">CODE-03</span>
+        <span class="card-title">Missing Binary Protections (PIE / Stack Canary / ARC)</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">Modern binaries should be compiled with PIE (ASLR), Stack Canaries, and ARC (Automatic Reference Counting). Check these using <code>otool</code> or <code>checksec</code> on the binary. Missing protections make exploits easier.</p>
+        <div class="kw-section">
+          <div class="kw-label">Run: <code>otool -hv AppBinary</code> or <code>checksec --file=AppBinary</code></div>
+          <div class="kw-list">
+            <span class="kw kw-green">PIE enabled</span>
+            <span class="kw kw-green">Stack Canary present</span>
+            <span class="kw kw-green">ARC enabled</span>
+            <span class="kw kw-red">No PIE</span>
+            <span class="kw kw-red">No stack canary</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>otool / checksec output</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>PIE: false / No PIE flag</td><td class="v-found">🔴 REPORT</td><td>ASLR disabled — fixed memory addresses, easier exploitation</td></tr>
+          <tr><td>No stack canary symbol found</td><td class="v-found">🔴 REPORT</td><td>Stack buffer overflows not detected</td></tr>
+          <tr><td>PIE + Canary + ARC all present</td><td class="v-safe">🟢 SAFE</td><td>All binary protections correctly enabled</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="XSS webview evaluatejavascript inject user input html sanitize escape loadHTMLString">
+      <div class="card-header">
+        <span class="card-id">CODE-04</span>
+        <span class="card-title">Cross-Site Scripting (XSS) in WKWebView</span>
+        <span class="card-type"><span class="type-pill type-both">BOTH</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">If user-controlled content is loaded into a WKWebView without sanitization, and a JavaScript bridge (<code>addScriptMessageHandler</code>) exists, XSS can call native iOS code — leading to data theft or RCE.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in binary / source</div>
+          <div class="kw-list">
+            <span class="kw kw-red">loadHTMLString</span>
+            <span class="kw kw-red">evaluateJavaScript</span>
+            <span class="kw kw-yellow">addScriptMessageHandler</span>
+            <span class="kw kw-yellow">WKScriptMessageHandler</span>
+            <span class="kw kw-green">HTMLEscape</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>loadHTMLString(userInput, baseURL:)</code> without escaping</td><td class="v-found">🔴 REPORT</td><td>User input rendered as HTML/JS</td></tr>
+          <tr><td>Script handler + loading remote untrusted content</td><td class="v-found">🔴 REPORT</td><td>XSS → native code execution</td></tr>
+          <tr><td>Only static/hardcoded HTML loaded</td><td class="v-safe">🟢 SAFE</td><td>No user-controlled content rendered</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="NSObject deserialize NSKeyedUnarchiver unarchiveObjectWithFile NSCoding archive object injection">
+      <div class="card-header">
+        <span class="card-id">CODE-05</span>
+        <span class="card-title">Insecure Object Deserialization (NSKeyedUnarchiver)</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc"><code>NSKeyedUnarchiver.unarchiveObject</code> with untrusted data can lead to object injection (similar to Java deserialization). In iOS, this can trigger arbitrary code in <code>initWithCoder:</code> methods. Use the newer allowedClasses API.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in binary / source</div>
+          <div class="kw-list">
+            <span class="kw kw-red">unarchiveObjectWithData</span>
+            <span class="kw kw-red">unarchiveObjectWithFile</span>
+            <span class="kw kw-red">NSKeyedUnarchiver</span>
+            <span class="kw kw-yellow">initWithCoder</span>
+            <span class="kw kw-green">unarchivedObject(ofClass:</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>NSKeyedUnarchiver.unarchiveObjectWithData(networkData)</code></td><td class="v-found">🔴 REPORT</td><td>Deserializing untrusted network data</td></tr>
+          <tr><td><code>unarchivedObject(ofClass: ExpectedClass.self, from: data)</code></td><td class="v-safe">🟢 SAFE</td><td>Type-constrained deserialization — safer API</td></tr>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══ RESILIENCE ══ -->
+  <div class="section-heading">
+    <h2>🛡️ MASVS-RESILIENCE — Anti-Tampering &amp; Reverse Engineering</h2>
+    <span class="section-tag">RESILIENCE</span>
+    <span class="count-badge">4 tests</span>
+  </div>
+  <div class="card-grid">
+
+    <div class="card" data-tags="anti debug ptrace sysctl P_TRACED anti debugging detect debugger attached">
+      <div class="card-header">
+        <span class="card-id">RES-01</span>
+        <span class="card-title">Anti-Debugging Checks</span>
+        <span class="card-type"><span class="type-pill type-both">BOTH</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">Apps can detect if a debugger is attached using <code>ptrace(PT_DENY_ATTACH)</code> or <code>sysctl</code> checking for <code>P_TRACED</code>. High-security apps should implement this. Check if it's present and not trivially bypassable.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in binary strings / symbols</div>
+          <div class="kw-list">
+            <span class="kw kw-yellow">ptrace</span>
+            <span class="kw kw-yellow">PT_DENY_ATTACH</span>
+            <span class="kw kw-yellow">P_TRACED</span>
+            <span class="kw kw-yellow">sysctl</span>
+            <span class="kw kw-yellow">kinfo_proc</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>No anti-debug checks in high-security app</td><td class="v-ctx">🟡 CONTEXT</td><td>R requirement — easier to reverse engineer</td></tr>
+          <tr><td><code>PT_DENY_ATTACH</code> + <code>sysctl P_TRACED</code> check</td><td class="v-safe">🟢 SAFE</td><td>Debugger detection implemented</td></tr>
+          <tr><td>Anti-debug bypassed with Frida easily</td><td class="v-ctx">🟡 CONTEXT</td><td>Weak protection — report as resilience gap</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="code obfuscation bitcode llvm obfuscator-llvm string encryption class name readable symbols">
+      <div class="card-header">
+        <span class="card-id">RES-02</span>
+        <span class="card-title">Code Obfuscation</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">Without obfuscation, Hopper or Ghidra shows readable Obj-C class names, method names, and strings — making reverse engineering easy. Check if symbol names and strings are readable or obfuscated. Use <code>nm AppBinary</code> to list symbols.</p>
+        <div class="kw-section">
+          <div class="kw-label">Run: <code>nm -gU Payload/AppName.app/AppName | head -50</code></div>
+          <div class="kw-list">
+            <span class="kw kw-red">Readable class names in nm output</span>
+            <span class="kw kw-red">-[LoginViewController validatePassword:]</span>
+            <span class="kw kw-green">Stripped / randomized symbols</span>
+            <span class="kw kw-yellow">strings binary | grep -i password</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>Full method names like <code>-[PaymentVC processCard:]</code></td><td class="v-ctx">🟡 CONTEXT</td><td>Debug symbols not stripped — easy to reverse</td></tr>
+          <tr><td>Only mangled/stripped symbols</td><td class="v-safe">🟢 SAFE</td><td>Obfuscated — harder to reverse</td></tr>
+          <tr><td>Sensitive strings visible via <code>strings</code> command</td><td class="v-found">🔴 REPORT</td><td>Keys/secrets readable from binary directly</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="app integrity signature codesigning mobileprovision certificate tampering repack">
+      <div class="card-header">
+        <span class="card-id">RES-03</span>
+        <span class="card-title">App Integrity / Signature Verification</span>
+        <span class="card-type"><span class="type-pill type-both">BOTH</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">iOS code signing prevents app tampering, but on jailbroken devices, apps can be re-signed. High-security apps should verify their own signature at runtime or use Apple DeviceCheck/App Attest API for server-side verification.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in binary / source</div>
+          <div class="kw-list">
+            <span class="kw kw-yellow">DCDevice</span>
+            <span class="kw kw-yellow">generateToken</span>
+            <span class="kw kw-yellow">AppAttestService</span>
+            <span class="kw kw-green">DCAppAttestService</span>
+            <span class="kw kw-yellow">SecCodeCheckValidity</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>No integrity check (high-risk app)</td><td class="v-ctx">🟡 CONTEXT</td><td>R requirement — app could be tampered and redistributed</td></tr>
+          <tr><td><code>DCAppAttestService</code> implemented</td><td class="v-safe">🟢 SAFE</td><td>Apple hardware attestation — strong integrity check</td></tr>
+          <tr><td>Client-side only signature check</td><td class="v-ctx">🟡 CONTEXT</td><td>Bypassable with Frida — better than nothing</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="anti frida anti hooking substrate MSHookFunction objc_msgSend runtime detection">
+      <div class="card-header">
+        <span class="card-id">RES-04</span>
+        <span class="card-title">Anti-Tampering / Anti-Hooking Checks</span>
+        <span class="card-type"><span class="type-pill type-both">BOTH</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">High-security apps should detect if Frida, Cydia Substrate, or other hooking frameworks are injected. This is an R (Resilience) requirement. Check if the app detects Frida agent injection.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in binary strings</div>
+          <div class="kw-list">
+            <span class="kw kw-yellow">frida</span>
+            <span class="kw kw-yellow">fridaGadget</span>
+            <span class="kw kw-yellow">CydiaSubstrate</span>
+            <span class="kw kw-yellow">MSHookFunction</span>
+            <span class="kw kw-yellow">_dyld_image_count</span>
+            <span class="kw kw-yellow">dylib</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>No Frida/hooking detection (sensitive app)</td><td class="v-ctx">🟡 CONTEXT</td><td>R requirement — hooks go undetected</td></tr>
+          <tr><td>Checks for suspicious dylibs at startup</td><td class="v-safe">🟢 SAFE</td><td>Runtime injection detection in place</td></tr>
+          <tr><td>Detection bypassed by renaming Frida components</td><td class="v-ctx">🟡 CONTEXT</td><td>Weak detection — report as resilience gap</td></tr>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+</div><!-- /container -->
+</div><!-- /tab-static -->
+
+
+<!-- ══════════════════════════════════════════════════════════════════
+     DYNAMIC ANALYSIS TAB
+══════════════════════════════════════════════════════════════════════ -->
+<div class="tab-panel" id="tab-dynamic">
+<div class="container">
+
+  <div class="intro-card">
+    <h3>⚡ iOS Dynamic Analysis — What You Need</h3>
+    <p>Dynamic analysis requires a <strong>jailbroken iOS device</strong> (or a jailbroken iOS simulator with tools). You'll use Frida + Objection as your main tools, plus Burp Suite for network traffic and SSH to access the device filesystem directly.</p>
+    <ul>
+      <li>📱 <strong>Jailbroken device</strong> — checkra1n / unc0ver / Palera1n depending on iOS version</li>
+      <li>🔌 <strong>SSH access</strong> — via OpenSSH from Cydia/Sileo, then <code>ssh root@&lt;device-ip&gt;</code></li>
+      <li>🐍 <strong>Frida</strong> — <code>pip install frida-tools objection</code> on your laptop</li>
+      <li>🌐 <strong>Burp Suite</strong> — for HTTPS traffic interception</li>
+      <li>📁 <strong>iMazing / 3uTools</strong> — to pull IPA and app data on non-jailbroken devices</li>
+    </ul>
+  </div>
+
+  <div class="dyn-card">
+    <div class="dyn-card-header">
+      <span class="type-pill type-dynamic">DYNAMIC</span>
+      <h3>DYN-01 · HTTPS Traffic Interception (Burp MITM)</h3>
+      <span class="tool-chip">Burp Suite</span>
+    </div>
+    <div class="dyn-card-body">
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Intercept all network traffic to check for HTTP usage, SSL issues, and sensitive data in requests/responses.</p>
+      <ul class="step-list">
+        <li><span class="step-num">1</span>Start Burp Suite → Proxy → Options → set listener to <strong>All interfaces : 8080</strong></li>
+        <li><span class="step-num">2</span>On iPhone: Settings → Wi-Fi → tap network → HTTP Proxy → Manual → enter your laptop IP + port 8080</li>
+        <li><span class="step-num">3</span>Visit <strong>http://burpsuite</strong> in Safari → download CA cert → install it via Settings → General → VPN &amp; Device Management</li>
+        <li><span class="step-num">4</span>Enable full trust: Settings → General → About → Certificate Trust Settings → enable Burp cert</li>
+        <li><span class="step-num">5</span>Use the app and check Burp → HTTP History</li>
+      </ul>
+      <table class="verdict-table">
+        <tr><th>You See in Burp</th><th>Verdict</th><th>Note</th></tr>
+        <tr><td>HTTP (not HTTPS) requests</td><td class="v-found">🔴 REPORT</td><td>ATS disabled or http:// used — NET-01 finding</td></tr>
+        <tr><td>HTTPS intercepted, plaintext visible</td><td class="v-found">🔴 REPORT</td><td>SSL validation broken — NET-02 finding</td></tr>
+        <tr><td>Tokens/PII visible in request bodies</td><td class="v-found">🔴 REPORT</td><td>Sensitive data in network layer</td></tr>
+        <tr><td>Connection error / SSL error in Burp</td><td class="v-safe">🟢 SAFE</td><td>Certificate pinning is working</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="dyn-card">
+    <div class="dyn-card-header">
+      <span class="type-pill type-dynamic">DYNAMIC</span>
+      <h3>DYN-02 · Bypass Certificate Pinning</h3>
+      <span class="tool-chip">Objection</span><span class="tool-chip" style="margin-left:6px">Frida</span>
+    </div>
+    <div class="dyn-card-body">
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">If Burp is blocked by pinning, use Objection to disable it at runtime and see the actual traffic. If bypass works = pinning is not robust enough.</p>
+      <div class="cmd-block">
+<span class="cmd-comment"># Start Frida server on jailbroken device (run on device via SSH)</span><br>
+frida-server &amp;<br><br>
+<span class="cmd-comment"># On laptop — attach Objection to the running app</span><br>
+objection -g <span class="cmd-key">com.example.app</span> explore<br><br>
+<span class="cmd-comment"># Inside Objection shell — disable pinning</span><br>
+ios sslpinning disable<br><br>
+<span class="cmd-comment"># Alternative — Frida universal bypass script</span><br>
+frida -U -f <span class="cmd-key">com.example.app</span> --codeshare ay-kay/ios-trustme
+      </div>
+      <table class="verdict-table">
+        <tr><th>Result</th><th>Verdict</th><th>Note</th></tr>
+        <tr><td>Pinning bypassed, traffic now visible in Burp</td><td class="v-ctx">🟡 CONTEXT</td><td>Pinning exists but weak — report as resilience gap</td></tr>
+        <tr><td>App crashes or still blocks Burp</td><td class="v-safe">🟢 SAFE</td><td>Native/strong pinning — robust implementation</td></tr>
+        <tr><td>No pinning — bypass not needed</td><td class="v-found">🔴 REPORT</td><td>Missing pinning for L2 apps</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="dyn-card">
+    <div class="dyn-card-header">
+      <span class="type-pill type-dynamic">DYNAMIC</span>
+      <h3>DYN-03 · Inspect App Data on Device Filesystem</h3>
+      <span class="tool-chip">SSH / Filza</span><span class="tool-chip" style="margin-left:6px">iMazing</span>
+    </div>
+    <div class="dyn-card-body">
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">After logging in and using the app, dump the app's data directory to find sensitive data stored on disk. This covers NSUserDefaults, Core Data, SQLite, and cached files.</p>
+      <div class="cmd-block">
+<span class="cmd-comment"># SSH into jailbroken device</span><br>
+ssh root@<span class="cmd-key">&lt;device-ip&gt;</span>   <span class="cmd-comment"># default password: alpine</span><br><br>
+<span class="cmd-comment"># Find the app's UUID (changes per install)</span><br>
+ls /var/mobile/Containers/Data/Application/<br><br>
+<span class="cmd-comment"># Go to app directory and list all files</span><br>
+cd /var/mobile/Containers/Data/Application/<span class="cmd-key">&lt;UUID&gt;</span>/<br>
+find . -type f | head -50<br><br>
+<span class="cmd-comment"># Read NSUserDefaults plist</span><br>
+cat Library/Preferences/<span class="cmd-key">com.example.app</span>.plist<br><br>
+<span class="cmd-comment"># Check for SQLite databases</span><br>
+find . -name "*.sqlite" -o -name "*.db"<br>
+sqlite3 Library/Application\ Support/<span class="cmd-key">app.sqlite</span> ".tables"<br>
+sqlite3 Library/Application\ Support/<span class="cmd-key">app.sqlite</span> "SELECT * FROM users LIMIT 10;"<br><br>
+<span class="cmd-comment"># Check snapshot screenshots</span><br>
+ls Library/Caches/Snapshots/
+      </div>
+      <table class="verdict-table">
+        <tr><th>You Find</th><th>Verdict</th><th>Note</th></tr>
+        <tr><td>Token/password in .plist file (plaintext)</td><td class="v-found">🔴 REPORT</td><td>STOR-01 confirmed at runtime</td></tr>
+        <tr><td>Sensitive data in SQLite DB columns</td><td class="v-found">🔴 REPORT</td><td>STOR-04 confirmed at runtime</td></tr>
+        <tr><td>Snapshot shows credit card / password screen</td><td class="v-found">🔴 REPORT</td><td>STOR-05 confirmed — screenshot leaked</td></tr>
+        <tr><td>Only encrypted/hashed values on disk</td><td class="v-safe">🟢 SAFE</td><td>Data properly protected at rest</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="dyn-card">
+    <div class="dyn-card-header">
+      <span class="type-pill type-dynamic">DYNAMIC</span>
+      <h3>DYN-04 · Keychain Dumping</h3>
+      <span class="tool-chip">Objection</span><span class="tool-chip" style="margin-left:6px">keychain-dumper</span>
+    </div>
+    <div class="dyn-card-body">
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">On jailbroken devices, Keychain items can be dumped. This verifies what the app actually stores in the Keychain and whether accessibility flags are set correctly.</p>
+      <div class="cmd-block">
+<span class="cmd-comment"># Using Objection (easiest method)</span><br>
+objection -g <span class="cmd-key">com.example.app</span> explore<br>
+ios keychain dump<br>
+ios keychain dump --json keychain.json<br><br>
+<span class="cmd-comment"># Using keychain-dumper (on device via SSH)</span><br>
+chmod +x keychain-dumper<br>
+./keychain-dumper<br><br>
+<span class="cmd-comment"># What to look for in the output</span><br>
+<span class="cmd-comment"># - kSecAttrAccessible value for each item</span><br>
+<span class="cmd-comment"># - Actual stored values (passwords, tokens)</span>
+      </div>
+      <table class="verdict-table">
+        <tr><th>You Find</th><th>Verdict</th><th>Note</th></tr>
+        <tr><td>Item with <code>kSecAttrAccessibleAlways</code></td><td class="v-found">🔴 REPORT</td><td>STOR-02 — readable even on locked device</td></tr>
+        <tr><td>Password stored in plaintext Keychain item</td><td class="v-ctx">🟡 CONTEXT</td><td>Keychain is correct storage — check accessibility</td></tr>
+        <tr><td>Items with <code>kSecAttrAccessibleWhenUnlockedThisDeviceOnly</code></td><td class="v-safe">🟢 SAFE</td><td>Best practice accessibility flag</td></tr>
+        <tr><td>No sensitive data found in Keychain</td><td class="v-ctx">🟡 CONTEXT</td><td>Check where sensitive data IS stored instead</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="dyn-card">
+    <div class="dyn-card-header">
+      <span class="type-pill type-dynamic">DYNAMIC</span>
+      <h3>DYN-05 · Runtime Method Tracing with Frida / Objection</h3>
+      <span class="tool-chip">Frida</span><span class="tool-chip" style="margin-left:6px">Objection</span>
+    </div>
+    <div class="dyn-card-body">
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Hook Obj-C/Swift methods at runtime to trace calls, arguments, and return values. Great for finding hardcoded keys and verifying crypto implementations.</p>
+      <div class="cmd-block">
+<span class="cmd-comment"># List all classes in the app</span><br>
+objection -g <span class="cmd-key">com.example.app</span> explore<br>
+ios hooking list classes<br><br>
+<span class="cmd-comment"># List methods of a specific class</span><br>
+ios hooking list methods <span class="cmd-key">LoginViewController</span><br><br>
+<span class="cmd-comment"># Hook all methods of a class — see all calls + args</span><br>
+ios hooking watch class <span class="cmd-key">LoginViewController</span><br><br>
+<span class="cmd-comment"># Hook specific method</span><br>
+ios hooking watch method "-[LoginViewController validatePassword:]" --dump-args --dump-return<br><br>
+<span class="cmd-comment"># Hook CommonCrypto to see crypto operations</span><br>
+ios hooking watch class <span class="cmd-key">CCCrypt</span>
+      </div>
+      <table class="verdict-table">
+        <tr><th>You Find</th><th>Verdict</th><th>Note</th></tr>
+        <tr><td>Password argument visible in hook output</td><td class="v-found">🔴 REPORT</td><td>Confirm sensitive data flows through hooked method</td></tr>
+        <tr><td>Hardcoded key appears in CCCrypt args</td><td class="v-found">🔴 REPORT</td><td>CRYP-02 confirmed at runtime</td></tr>
+        <tr><td>Biometric method returns bool — access granted</td><td class="v-found">🔴 REPORT</td><td>AUTH-01 boolean bypass confirmed</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="dyn-card">
+    <div class="dyn-card-header">
+      <span class="type-pill type-dynamic">DYNAMIC</span>
+      <h3>DYN-06 · iOS Logs via Console.app / idevicesyslog</h3>
+      <span class="tool-chip">Console.app</span><span class="tool-chip" style="margin-left:6px">idevicesyslog</span>
+    </div>
+    <div class="dyn-card-body">
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Read live iOS system logs while using the app. NSLog output, print() statements, and crash info all appear here. Sensitive data printed to logs is a STOR-03 finding.</p>
+      <div class="cmd-block">
+<span class="cmd-comment"># Method 1: Mac Console.app (no jailbreak needed)</span><br>
+<span class="cmd-comment"># Open Console.app → select your iPhone → filter by app bundle ID</span><br><br>
+<span class="cmd-comment"># Method 2: idevicesyslog (install libimobiledevice)</span><br>
+brew install libimobiledevice<br>
+idevicesyslog | grep -i <span class="cmd-key">com.example.app</span><br><br>
+<span class="cmd-comment"># Method 3: On jailbroken device via SSH</span><br>
+ssh root@<span class="cmd-key">&lt;device-ip&gt;</span><br>
+tail -f /var/log/syslog | grep <span class="cmd-key">AppName</span>
+      </div>
+      <table class="verdict-table">
+        <tr><th>You Find in Logs</th><th>Verdict</th><th>Note</th></tr>
+        <tr><td>Password, token, or card number in log line</td><td class="v-found">🔴 REPORT</td><td>STOR-03 confirmed — sensitive data in system logs</td></tr>
+        <tr><td>Stack traces with internal class names</td><td class="v-ctx">🟡 CONTEXT</td><td>Info disclosure — useful for attacker recon</td></tr>
+        <tr><td>Only generic log messages, no sensitive values</td><td class="v-safe">🟢 SAFE</td><td>Logging is safe</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="dyn-card">
+    <div class="dyn-card-header">
+      <span class="type-pill type-dynamic">DYNAMIC</span>
+      <h3>DYN-07 · Biometric Bypass</h3>
+      <span class="tool-chip">Objection</span><span class="tool-chip" style="margin-left:6px">Frida</span>
+    </div>
+    <div class="dyn-card-body">
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Test if biometric authentication is crypto-bound or just a boolean check. If bypassing the <code>evaluatePolicy</code> callback grants access, the implementation is flawed.</p>
+      <div class="cmd-block">
+<span class="cmd-comment"># Objection biometric bypass</span><br>
+objection -g <span class="cmd-key">com.example.app</span> explore<br>
+ios ui biometric_bypass<br><br>
+<span class="cmd-comment"># Frida script — hook LAContext evaluatePolicy</span><br>
+frida -U -f <span class="cmd-key">com.example.app</span> -l biometric_bypass.js<br><br>
+<span class="cmd-comment"># Manual hook via Objection</span><br>
+ios hooking watch method "-[LAContext evaluatePolicy:localizedReason:reply:]" --dump-args --dump-return
+      </div>
+      <table class="verdict-table">
+        <tr><th>Result</th><th>Verdict</th><th>Note</th></tr>
+        <tr><td>Access granted after hook on evaluatePolicy</td><td class="v-found">🔴 REPORT</td><td>AUTH-01 — boolean flag, not Keychain-bound</td></tr>
+        <tr><td>Bypass doesn't work — Keychain unlock fails</td><td class="v-safe">🟢 SAFE</td><td>Crypto-bound biometric — correct implementation</td></tr>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /container -->
+</div><!-- /tab-dynamic -->
+
+
+<!-- ══════════════════════════════════════════════════════════════════
+     TOOLS SETUP TAB
+══════════════════════════════════════════════════════════════════════ -->
+<div class="tab-panel" id="tab-tools">
+<div class="container">
+
+  <div class="intro-card">
+    <h3>🛠️ iOS Security Testing Tools — Setup Guide</h3>
+    <p>Here's every tool you need and exactly how to set it up. You need a Mac (preferred) or Linux machine, plus a jailbroken iPhone for dynamic testing.</p>
+  </div>
+
+  <div class="section-heading">
+    <h2>📦 Static Analysis Tools (No Device Needed)</h2>
+    <span class="section-tag">STATIC</span>
+  </div>
+
+  <div class="file-tool-grid">
+    <div class="file-tool-card">
+      <div class="ft-title">PlistEdit Pro</div>
+      <div class="ft-path">macOS only — paid app</div>
+      <div class="ft-desc">Best GUI tool for reading .plist files. Automatically converts binary plist to readable format. Use for Info.plist, NSUserDefaults prefs, network security config.</div>
+      <div class="ft-tool">Alternative: Xcode (free) or BBEdit</div>
+    </div>
+    <div class="file-tool-card">
+      <div class="ft-title">plistutil / plutil</div>
+      <div class="ft-path">Built-in macOS command</div>
+      <div class="ft-desc">Convert binary plist to XML on command line. Built into macOS — no install needed.</div>
+      <div class="ft-tool">plutil -convert xml1 -o - Info.plist</div>
+    </div>
+    <div class="file-tool-card">
+      <div class="ft-title">MobSF (Mobile Security Framework)</div>
+      <div class="ft-path">github.com/MobSF/Mobile-Security-Framework-MobSF</div>
+      <div class="ft-desc">All-in-one automated static analysis. Upload the IPA → get a full report covering permissions, URLs, hardcoded strings, crypto issues, and more. Best starting point for beginners.</div>
+      <div class="ft-tool">docker run -it -p 8000:8000 opensecurity/mobile-security-framework-mobsf</div>
+    </div>
+    <div class="file-tool-card">
+      <div class="ft-title">Hopper Disassembler</div>
+      <div class="ft-path">hopperapp.com — paid, trial available</div>
+      <div class="ft-desc">Decompile Obj-C/Swift binaries back to pseudocode. Shows method names, strings, and control flow. Used for deep manual code review of iOS binaries.</div>
+      <div class="ft-tool">Alternative: Ghidra (free) + iOS plugin</div>
+    </div>
+    <div class="file-tool-card">
+      <div class="ft-title">strings + grep</div>
+      <div class="ft-path">Built-in macOS/Linux command</div>
+      <div class="ft-desc">Extract all printable strings from the binary. Run on the app binary inside Payload/ to find hardcoded keys, passwords, URLs, and endpoint paths.</div>
+      <div class="ft-tool">strings Payload/App.app/App | grep -iE "key|pass|secret|token"</div>
+    </div>
+    <div class="file-tool-card">
+      <div class="ft-title">ldid</div>
+      <div class="ft-path">brew install ldid</div>
+      <div class="ft-desc">Read iOS entitlements from a binary without a device. Essential for checking get-task-allow, sandbox entitlements, and Keychain access groups.</div>
+      <div class="ft-tool">ldid -e Payload/App.app/App</div>
+    </div>
+    <div class="file-tool-card">
+      <div class="ft-title">checksec</div>
+      <div class="ft-path">brew install checksec  or  pip install checksec</div>
+      <div class="ft-desc">Check binary security flags: PIE, stack canary, ARC, NX. One command shows all binary protections for CODE-03 tests.</div>
+      <div class="ft-tool">checksec --file=Payload/App.app/App</div>
+    </div>
+    <div class="file-tool-card">
+      <div class="ft-title">otool</div>
+      <div class="ft-path">Built-in macOS Xcode toolchain</div>
+      <div class="ft-desc">Display binary headers, linked libraries, and load commands. Shows if PIE is enabled and what frameworks are linked (useful to detect crypto libs).</div>
+      <div class="ft-tool">otool -hv Payload/App.app/App | grep PIE</div>
+    </div>
+  </div>
+
+  <div class="section-heading">
+    <h2>⚡ Dynamic Analysis Tools (Jailbroken Device Required)</h2>
+    <span class="section-tag">DYNAMIC</span>
+  </div>
+
+  <div class="file-tool-grid">
+    <div class="file-tool-card">
+      <div class="ft-title">Frida</div>
+      <div class="ft-path">pip install frida-tools</div>
+      <div class="ft-desc">Runtime instrumentation framework. Hook any Obj-C or Swift method, intercept arguments and return values, modify behavior. The most powerful iOS dynamic analysis tool.</div>
+      <div class="ft-tool">Also install frida-server on device via Cydia/Sileo</div>
+    </div>
+    <div class="file-tool-card">
+      <div class="ft-title">Objection</div>
+      <div class="ft-path">pip install objection</div>
+      <div class="ft-desc">Frida-powered toolkit with a menu-driven shell. Disable SSL pinning, dump Keychain, trace methods, bypass biometrics — all with simple commands. Best starting point for dynamic analysis.</div>
+      <div class="ft-tool">objection -g com.example.app explore</div>
+    </div>
+    <div class="file-tool-card">
+      <div class="ft-title">Burp Suite Community</div>
+      <div class="ft-path">portswigger.net/burp (free)</div>
+      <div class="ft-desc">Intercept, inspect, and modify HTTPS traffic. Set device proxy to Burp, install Burp CA cert with full trust on device. Essential for all network security tests.</div>
+      <div class="ft-tool">Proxy → Options → All interfaces : 8080</div>
+    </div>
+    <div class="file-tool-card">
+      <div class="ft-title">Filza (on device)</div>
+      <div class="ft-path">Install via Cydia / Sileo on jailbroken device</div>
+      <div class="ft-desc">iOS file manager app that lets you browse the entire filesystem, read plist files, view SQLite databases, and check app sandboxes — all from your iPhone screen.</div>
+      <div class="ft-tool">Browse to /var/mobile/Containers/Data/Application/</div>
+    </div>
+    <div class="file-tool-card">
+      <div class="ft-title">keychain-dumper</div>
+      <div class="ft-path">github.com/ptoomey3/Keychain-Dumper</div>
+      <div class="ft-desc">Dump all Keychain items on a jailbroken device. Shows what data apps store in the Keychain and their accessibility attributes. Essential for STOR-02 tests.</div>
+      <div class="ft-tool">./keychain-dumper  (run as root on device)</div>
+    </div>
+    <div class="file-tool-card">
+      <div class="ft-title">idevicesyslog</div>
+      <div class="ft-path">brew install libimobiledevice</div>
+      <div class="ft-desc">Stream real-time iOS system logs to your Mac terminal without needing a jailbreak. Filter by app name to see NSLog and print() output for STOR-03 tests.</div>
+      <div class="ft-tool">idevicesyslog | grep -i AppName</div>
+    </div>
+    <div class="file-tool-card">
+      <div class="ft-title">iMazing</div>
+      <div class="ft-path">imazing.com (free trial)</div>
+      <div class="ft-desc">Pull IPA files and app data from non-jailbroken devices. Useful for basic static analysis when you don't have a jailbroken device — extracts the IPA to inspect.</div>
+      <div class="ft-tool">File → Export IPA from device</div>
+    </div>
+    <div class="file-tool-card">
+      <div class="ft-title">SSL Kill Switch 3</div>
+      <div class="ft-path">Install via Cydia/Sileo (jailbreak only)</div>
+      <div class="ft-desc">System-wide SSL pinning bypass tweak. Disables certificate validation for ALL apps on the device at the OS level — useful when Objection's per-app bypass fails.</div>
+      <div class="ft-tool">Toggle ON in Settings → SSL Kill Switch 3</div>
+    </div>
+  </div>
+
+  <div class="section-heading">
+    <h2>🏁 How to Extract an IPA (Starting Point)</h2>
+    <span class="section-tag">SETUP</span>
+  </div>
+  <div class="dyn-card">
+    <div class="dyn-card-body">
+      <div class="cmd-block">
+<span class="cmd-comment"># Method 1: From jailbroken device using frida-ios-dump</span><br>
+git clone https://github.com/AloneMonkey/frida-ios-dump<br>
+pip3 install -r frida-ios-dump/requirements.txt<br>
+python3 dump.py <span class="cmd-key">com.example.app</span><br><br>
+<span class="cmd-comment"># Method 2: From App Store (non-jailbroken) using iMazing</span><br>
+<span class="cmd-comment"># Open iMazing → select device → Apps → right-click → Export IPA</span><br><br>
+<span class="cmd-comment"># After getting the IPA file — unzip it</span><br>
+cp <span class="cmd-key">AppName.ipa</span> AppName.zip<br>
+unzip AppName.zip -d AppName_extracted<br>
+ls AppName_extracted/Payload/<br><br>
+<span class="cmd-comment"># Binary is at:</span><br>
+ls AppName_extracted/Payload/<span class="cmd-path">AppName.app</span>/<span class="cmd-key">AppName</span>     <span class="cmd-comment"># &lt;-- this is the Mach-O binary</span><br>
+cat AppName_extracted/Payload/<span class="cmd-path">AppName.app</span>/Info.plist   <span class="cmd-comment"># &lt;-- permissions, URLs, ATS config</span>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /container -->
+</div><!-- /tab-tools -->
+
+
+<!-- ══════════════════════════════════════════════════════════════════
+     HOW TO READ FILES TAB
+══════════════════════════════════════════════════════════════════════ -->
+<div class="tab-panel" id="tab-howto">
+<div class="container">
+
+  <div class="intro-card">
+    <h3>📖 iOS File Types — Where to Look for What</h3>
+    <p>Unlike Android's JADX (single tool for everything), iOS testing uses <strong>different tools for different file types</strong>. This tab is your map — what file holds what information, and how to read it.</p>
+  </div>
+
+  <div class="section-heading">
+    <h2>📁 Key iOS Files &amp; How to Read Them</h2>
+    <span class="section-tag">FILES</span>
+  </div>
+
+  <div class="dyn-card">
+    <div class="dyn-card-header"><h3>Info.plist — The Most Important File for Static Analysis</h3><span class="tool-chip-teal">ALWAYS CHECK FIRST</span></div>
+    <div class="dyn-card-body">
+      <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Info.plist contains app metadata, permissions, URL schemes, ATS settings, and more. It's equivalent to AndroidManifest.xml. Location in IPA: <code>Payload/AppName.app/Info.plist</code></p>
+      <div class="cmd-block">
+<span class="cmd-comment"># Convert binary plist to readable XML (macOS)</span><br>
+plutil -convert xml1 -o - <span class="cmd-path">Payload/AppName.app/Info.plist</span><br><br>
+<span class="cmd-comment"># On Linux using plistutil</span><br>
+plistutil -i Info.plist -o Info_readable.plist<br><br>
+<span class="cmd-comment"># Or just open in Xcode / PlistEdit Pro on Mac</span>
+      </div>
+      <table class="verdict-table">
+        <tr><th>Key to Look For</th><th>What It Means</th><th>Verdict</th></tr>
+        <tr><td><code>NSAppTransportSecurity → NSAllowsArbitraryLoads = true</code></td><td>ATS disabled globally</td><td class="v-found">🔴 REPORT</td></tr>
+        <tr><td><code>CFBundleURLSchemes → [myapp]</code></td><td>Custom URL scheme registered</td><td class="v-ctx">🟡 CHECK</td></tr>
+        <tr><td><code>NSCameraUsageDescription</code></td><td>Camera permission declared</td><td class="v-ctx">🟡 CHECK purpose</td></tr>
+        <tr><td><code>NSMicrophoneUsageDescription</code></td><td>Microphone permission declared</td><td class="v-ctx">🟡 CHECK purpose</td></tr>
+        <tr><td><code>UIFileSharingEnabled = true</code></td><td>App files visible in Files app</td><td class="v-found">🔴 REPORT if sensitive data</td></tr>
+        <tr><td><code>NSAllowsLocalNetworking = true</code></td><td>HTTP to localhost allowed</td><td class="v-safe">🟢 Usually OK</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="dyn-card">
+    <div class="dyn-card-header"><h3>NSUserDefaults Plist — Where Apps Store Settings</h3><span class="tool-chip">PlistEdit Pro / plutil</span></div>
+    <div class="dyn-card-body">
+      <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Stored on device at: <code>/var/mobile/Containers/Data/Application/&lt;UUID&gt;/Library/Preferences/com.example.app.plist</code></p>
+      <div class="cmd-block">
+<span class="cmd-comment"># On jailbroken device via SSH</span><br>
+plutil -p /var/mobile/Containers/Data/Application/<span class="cmd-key">&lt;UUID&gt;</span>/Library/Preferences/<span class="cmd-key">com.example.app</span>.plist<br><br>
+<span class="cmd-comment"># Pull to Mac then open in PlistEdit Pro</span><br>
+scp root@<span class="cmd-key">&lt;device-ip&gt;</span>:/var/mobile/Containers/Data/Application/<span class="cmd-key">&lt;UUID&gt;</span>/Library/Preferences/<span class="cmd-key">com.example.app</span>.plist .
+      </div>
+    </div>
+  </div>
+
+  <div class="dyn-card">
+    <div class="dyn-card-header"><h3>iOS Binary (Mach-O) — Like the APK's DEX</h3><span class="tool-chip">strings / otool / Hopper</span></div>
+    <div class="dyn-card-body">
+      <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">The actual compiled app code. Located at <code>Payload/AppName.app/AppName</code> (no extension). Use <code>strings</code> for quick checks, Hopper/Ghidra for deep disassembly.</p>
+      <div class="cmd-block">
+<span class="cmd-comment"># Extract readable strings (like JADX's text search)</span><br>
+strings <span class="cmd-path">Payload/AppName.app/AppName</span> | grep -iE "password|token|key|secret|http://"<br><br>
+<span class="cmd-comment"># List all imported symbols (libraries + functions used)</span><br>
+otool -L <span class="cmd-path">Payload/AppName.app/AppName</span><br><br>
+<span class="cmd-comment"># Show all Objective-C class and method names</span><br>
+nm -gU <span class="cmd-path">Payload/AppName.app/AppName</span><br><br>
+<span class="cmd-comment"># Check binary security flags</span><br>
+checksec --file=<span class="cmd-path">Payload/AppName.app/AppName</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="dyn-card">
+    <div class="dyn-card-header"><h3>Entitlements — iOS Version of Android Permissions</h3><span class="tool-chip">ldid / codesign</span></div>
+    <div class="dyn-card-body">
+      <div class="cmd-block">
+<span class="cmd-comment"># Read entitlements from extracted binary</span><br>
+ldid -e <span class="cmd-path">Payload/AppName.app/AppName</span><br><br>
+<span class="cmd-comment"># Alternative using codesign (macOS)</span><br>
+codesign -d --entitlements - <span class="cmd-path">Payload/AppName.app/AppName</span>
+      </div>
+      <table class="verdict-table">
+        <tr><th>Entitlement</th><th>Meaning</th><th>Verdict</th></tr>
+        <tr><td><code>get-task-allow = true</code></td><td>Debugger can attach</td><td class="v-found">🔴 REPORT in release</td></tr>
+        <tr><td><code>com.apple.security.application-groups</code></td><td>Shared data with other apps</td><td class="v-ctx">🟡 CHECK what's shared</td></tr>
+        <tr><td><code>keychain-access-groups</code></td><td>Which Keychain groups app can read</td><td class="v-ctx">🟡 CHECK scope</td></tr>
+        <tr><td><code>aps-environment = production</code></td><td>Push notifications enabled</td><td class="v-safe">🟢 Expected</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="dyn-card">
+    <div class="dyn-card-header"><h3>Beginner Mistakes to Avoid — iOS Edition</h3></div>
+    <div class="dyn-card-body">
+      <table class="verdict-table">
+        <tr><th>❌ Don't Do This</th><th>✅ Do This Instead</th></tr>
+        <tr><td>Report every NSLog as a vulnerability</td><td>Check WHAT is being logged — is it a password, token, or PII?</td></tr>
+        <tr><td>Report MD5 anywhere as critical</td><td>Only report if used for security (password hashing) — not file checksums</td></tr>
+        <tr><td>Think all NSUserDefaults data is a vuln</td><td>Only report if sensitive data (passwords, tokens, PII) is stored there</td></tr>
+        <tr><td>Report kSecAttrAccessibleAfterFirstUnlock as critical</td><td>It's acceptable for apps needing background access — context matters</td></tr>
+        <tr><td>Try dynamic analysis on non-jailbroken device</td><td>You need a jailbroken device for filesystem access and Frida hooking</td></tr>
+        <tr><td>Report pinning missing as critical for all apps</td><td>Pinning is L2/R — only required for higher security apps</td></tr>
+        <tr><td>Only check Info.plist and call it done</td><td>Also run strings on the binary — keys/credentials often hide there</td></tr>
+        <tr><td>Open .plist in a text editor and see gibberish</td><td>Binary plist must be converted first: <code>plutil -convert xml1 -o - file.plist</code></td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="dyn-card">
+    <div class="dyn-card-header"><h3>Quick Keyword Master List — Copy &amp; Paste into your terminal</h3></div>
+    <div class="dyn-card-body">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div>
+          <div class="kw-label" style="margin-bottom:8px;">🔴 Always Investigate (binary strings)</div>
+          <div class="cmd-block" style="font-size:11px;line-height:2;">
+            NSAllowsArbitraryLoads<br>
+            get-task-allow<br>
+            kSecAttrAccessibleAlways<br>
+            UIWebView<br>
+            kCCAlgorithmDES<br>
+            kCCAlgorithmRC4<br>
+            CC_MD5<br>
+            kCCOptionECBMode<br>
+            NSFileProtectionNone<br>
+            allowUniversalAccessFromFileURLs<br>
+            strcpy<br>
+            strcat<br>
+            sprintf<br>
+            unarchiveObjectWithData<br>
+            http://<br>
+            password =<br>
+            apiKey =
+          </div>
+        </div>
+        <div>
+          <div class="kw-label" style="margin-bottom:8px;">🟡 Review Context</div>
+          <div class="cmd-block" style="font-size:11px;line-height:2;">
+            NSUserDefaults<br>
+            UserDefaults.standard<br>
+            NSLog<br>
+            print(<br>
+            LAContext<br>
+            evaluatePolicy<br>
+            didReceiveChallenge<br>
+            SecItemAdd<br>
+            kSecAttrAccessibleAfterFirstUnlock<br>
+            CFBundleURLSchemes<br>
+            addScriptMessageHandler<br>
+            WKWebView<br>
+            UIPasteboard<br>
+            NSKeyedUnarchiver<br>
+            NSPersistentStoreCoordinator<br>
+            sqlite3_exec
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /container -->
+</div><!-- /tab-howto -->
+
+<div class="footer">
+  Based on <a href="https://mas.owasp.org/MASTG/" target="_blank">OWASP MASTG v1.7.0</a> &amp; <a href="https://mas.owasp.org/MASVS/" target="_blank">MASVS v2.0.0</a> · iOS Static &amp; Dynamic Analysis Cheat Sheet · For educational and authorized testing only
+</div>
+
+<script>
+  function switchTab(name, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  function filterCards() {
+    const q = document.getElementById('staticSearch').value.toLowerCase();
+    document.querySelectorAll('.card').forEach(card => {
+      const text = (card.textContent + ' ' + (card.dataset.tags || '')).toLowerCase();
+      card.style.display = text.includes(q) ? '' : 'none';
+    });
+  }
+</script>
+
+<div id="cw-foot">Created by <a href="https://github.com/caar2oon" target="_blank" rel="noopener">caar2oon</a> · © 2026 · Licensed under <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a> — share unchanged with credit, no commercial use, no modifications.</div>
+<div id="cw-overlay" aria-hidden="true"></div>
+<div id="cw-badge"><a href="https://github.com/caar2oon" target="_blank" rel="noopener">© 2026 caar2oon</a> · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a></div>
+<script>
+(function(){
+  var A='caar2oon', B='<a href="https://github.com/caar2oon" target="_blank" rel="noopener">© 2026 caar2oon</a> · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a>';
+  function ensure(){
+    if(!document.getElementById('cw-overlay')){var o=document.createElement('div');o.id='cw-overlay';o.setAttribute('aria-hidden','true');document.body.appendChild(o);}
+    var b=document.getElementById('cw-badge');
+    if(!b){b=document.createElement('div');b.id='cw-badge';document.body.appendChild(b);}
+    if(b.innerHTML.indexOf(A)<0)b.innerHTML=B;
+  }
+  ensure();
+  new MutationObserver(ensure).observe(document.body,{childList:true,subtree:true,characterData:true});
+  try{console.log('%c© 2026 '+A+' — CC BY-NC-ND 4.0. Do not redistribute modified copies.','color:#e06c75;font-weight:bold');}catch(e){}
+})();
+</script>
+</body>
+</html>

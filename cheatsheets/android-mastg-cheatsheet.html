@@ -1,0 +1,2001 @@
+<!DOCTYPE html>
+<!--
+  (c) 2026 caar2oon (https://github.com/caar2oon). All rights reserved except as granted below.
+  Licensed under CC BY-NC-ND 4.0: https://creativecommons.org/licenses/by-nc-nd/4.0/
+  You may share this file unchanged, non-commercially, with credit to caar2oon.
+  You may NOT modify it, remove this notice or the watermark, or use it commercially.
+-->
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Android MASTG Cheat Sheet – Static & Dynamic Analysis | © caar2oon</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600;700&display=swap');
+
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2128;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --green: #3fb950;
+    --green-dim: #1a3a1e;
+    --red: #f85149;
+    --red-dim: #3d1a1a;
+    --yellow: #d29922;
+    --yellow-dim: #2d2200;
+    --blue: #58a6ff;
+    --blue-dim: #0d2144;
+    --purple: #bc8cff;
+    --purple-dim: #1e1030;
+    --orange: #e3885c;
+    --orange-dim: #2d1a0a;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Inter', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  /* ─── HEADER ─── */
+  .header {
+    background: linear-gradient(135deg, #0d1117 0%, #161b22 50%, #0a1628 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 28px 32px 20px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-top { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+  .header-icon {
+    width: 36px; height: 36px;
+    background: var(--blue);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  .header h1 { font-size: 18px; font-weight: 700; color: var(--text); letter-spacing: -0.3px; }
+  .header p { font-size: 12px; color: var(--muted); }
+  .badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .badge {
+    font-family: var(--mono); font-size: 10px; font-weight: 600;
+    padding: 2px 8px; border-radius: 20px; border: 1px solid;
+  }
+  .badge-blue { color: var(--blue); border-color: var(--blue); background: var(--blue-dim); }
+  .badge-green { color: var(--green); border-color: var(--green); background: var(--green-dim); }
+  .badge-purple { color: var(--purple); border-color: var(--purple); background: var(--purple-dim); }
+
+  /* ─── NAV TABS ─── */
+  .tab-nav {
+    display: flex; gap: 0;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    padding: 0 24px;
+  }
+  .tab-btn {
+    background: none; border: none; cursor: pointer;
+    color: var(--muted); font-family: var(--sans); font-size: 12px; font-weight: 500;
+    padding: 10px 16px; white-space: nowrap;
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { color: var(--blue); border-bottom-color: var(--blue); }
+
+  /* ─── LAYOUT ─── */
+  .container { max-width: 1400px; margin: 0 auto; padding: 24px 24px; }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ─── LEGEND ─── */
+  .legend {
+    display: flex; gap: 16px; flex-wrap: wrap;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 16px; margin-bottom: 20px;
+    align-items: center;
+  }
+  .legend-title { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .dot-red { background: var(--red); }
+  .dot-green { background: var(--green); }
+  .dot-yellow { background: var(--yellow); }
+
+  /* ─── SECTION HEADING ─── */
+  .section-heading {
+    display: flex; align-items: center; gap: 10px;
+    margin: 24px 0 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-heading h2 { font-size: 14px; font-weight: 700; color: var(--text); }
+  .section-tag {
+    font-family: var(--mono); font-size: 10px; font-weight: 600;
+    padding: 2px 8px; border-radius: 4px;
+    background: var(--blue-dim); color: var(--blue); border: 1px solid var(--blue);
+  }
+  .count-badge {
+    font-family: var(--mono); font-size: 10px;
+    padding: 1px 6px; border-radius: 10px;
+    background: var(--surface2); color: var(--muted); border: 1px solid var(--border);
+    margin-left: auto;
+  }
+
+  /* ─── TEST CARD ─── */
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(500px, 1fr)); gap: 12px; margin-bottom: 8px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    transition: border-color 0.15s;
+  }
+  .card:hover { border-color: var(--blue); }
+
+  .card-header {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 12px 14px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .card-id {
+    font-family: var(--mono); font-size: 10px; font-weight: 600;
+    padding: 2px 7px; border-radius: 4px; flex-shrink: 0; margin-top: 1px;
+    background: var(--surface2); color: var(--muted); border: 1px solid var(--border);
+  }
+  .card-title { font-size: 12px; font-weight: 600; color: var(--text); line-height: 1.4; }
+  .card-type { margin-left: auto; flex-shrink: 0; }
+  .type-pill {
+    font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 20px; border: 1px solid;
+  }
+  .type-static { color: var(--purple); border-color: var(--purple); background: var(--purple-dim); }
+  .type-dynamic { color: var(--orange); border-color: var(--orange); background: var(--orange-dim); }
+  .type-both { color: var(--blue); border-color: var(--blue); background: var(--blue-dim); }
+
+  .card-body { padding: 10px 14px 12px; }
+
+  .card-desc { font-size: 12px; color: var(--muted); margin-bottom: 10px; line-height: 1.55; }
+
+  /* ─── KEYWORD BLOCK ─── */
+  .kw-section { margin-bottom: 8px; }
+  .kw-label {
+    font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;
+    color: var(--muted); margin-bottom: 5px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .kw-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .kw-list { display: flex; flex-wrap: wrap; gap: 5px; }
+  .kw {
+    font-family: var(--mono); font-size: 10px; font-weight: 600;
+    padding: 2px 8px; border-radius: 4px; cursor: default;
+    border: 1px solid var(--border);
+  }
+  .kw-red { background: var(--red-dim); color: var(--red); border-color: #5a1a1a; }
+  .kw-yellow { background: var(--yellow-dim); color: var(--yellow); border-color: #4a3500; }
+  .kw-green { background: var(--green-dim); color: var(--green); border-color: #1a4a20; }
+  .kw-blue { background: var(--blue-dim); color: var(--blue); border-color: #0a2d5a; }
+
+  /* ─── VERDICT TABLE ─── */
+  .verdict-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 11px; }
+  .verdict-table th {
+    background: var(--surface2); color: var(--muted);
+    text-align: left; padding: 5px 8px; font-size: 10px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.4px;
+    border: 1px solid var(--border);
+  }
+  .verdict-table td { padding: 5px 8px; border: 1px solid var(--border); vertical-align: top; }
+  .verdict-table tr:hover td { background: var(--surface2); }
+
+  .v-found { color: var(--red); font-weight: 600; }
+  .v-safe { color: var(--green); font-weight: 600; }
+  .v-ctx { color: var(--yellow); font-weight: 600; }
+
+  /* ─── COLLAPSIBLE ─── */
+  .collapsible-trigger {
+    display: flex; align-items: center; gap: 8px; width: 100%;
+    background: none; border: none; cursor: pointer;
+    color: var(--muted); font-family: var(--sans); font-size: 11px;
+    padding: 6px 0; text-align: left;
+  }
+  .collapsible-trigger:hover { color: var(--text); }
+  .chevron { font-size: 10px; transition: transform 0.2s; }
+  .collapsible-trigger.open .chevron { transform: rotate(90deg); }
+  .collapsible-content { display: none; }
+  .collapsible-content.open { display: block; }
+
+  /* ─── INTRO CARD ─── */
+  .intro-card {
+    background: var(--blue-dim); border: 1px solid var(--blue);
+    border-radius: 8px; padding: 14px 16px; margin-bottom: 20px;
+  }
+  .intro-card h3 { color: var(--blue); font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+  .intro-card p { font-size: 12px; color: #a0bcdc; line-height: 1.6; }
+  .intro-card ul { padding-left: 16px; margin-top: 6px; }
+  .intro-card li { color: #a0bcdc; font-size: 12px; line-height: 1.8; }
+
+  /* ─── HOW TO SEARCH ─── */
+  .how-to {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 16px; margin-bottom: 20px;
+    font-size: 12px;
+  }
+  .how-to h3 { color: var(--text); font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+  .how-to ol { padding-left: 16px; }
+  .how-to li { color: var(--muted); margin-bottom: 4px; line-height: 1.6; }
+  .how-to li strong { color: var(--text); }
+  code { font-family: var(--mono); background: var(--surface); border: 1px solid var(--border); padding: 1px 5px; border-radius: 3px; font-size: 11px; color: var(--blue); }
+
+  /* ─── DYNAMIC SECTION ─── */
+  .dyn-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; margin-bottom: 12px; overflow: hidden;
+  }
+  .dyn-card-header {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface2); padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .dyn-card-header h3 { font-size: 13px; font-weight: 700; color: var(--text); flex: 1; }
+  .dyn-card-body { padding: 12px 14px; }
+
+  .tool-chip {
+    font-family: var(--mono); font-size: 10px; font-weight: 600;
+    padding: 2px 8px; border-radius: 4px;
+    background: var(--purple-dim); color: var(--purple); border: 1px solid var(--purple);
+  }
+
+  .step-list { list-style: none; padding: 0; }
+  .step-list li {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--muted);
+  }
+  .step-list li:last-child { border-bottom: none; }
+  .step-num {
+    font-family: var(--mono); font-size: 10px; font-weight: 700;
+    color: var(--blue); background: var(--blue-dim); border: 1px solid var(--blue);
+    width: 20px; height: 20px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px;
+  }
+
+  .cmd-block {
+    background: #0d1117; border: 1px solid var(--border); border-radius: 6px;
+    padding: 8px 12px; margin: 6px 0;
+    font-family: var(--mono); font-size: 11px; color: var(--green);
+    overflow-x: auto;
+  }
+  .cmd-comment { color: var(--muted); }
+  .cmd-key { color: var(--blue); }
+
+  /* ─── FOOTER ─── */
+  .footer {
+    background: var(--surface); border-top: 1px solid var(--border);
+    padding: 16px 32px; text-align: center;
+    font-size: 11px; color: var(--muted);
+  }
+  .footer a { color: var(--blue); text-decoration: none; }
+
+  @media (max-width: 768px) {
+    .card-grid { grid-template-columns: 1fr; }
+    .header { padding: 16px; }
+    .container { padding: 16px; }
+    .tab-nav { padding: 0 8px; }
+    .tab-btn { padding: 8px 10px; }
+  }
+
+  /* ─── SEARCH FILTER ─── */
+  .search-bar {
+    width: 100%; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 14px; color: var(--text);
+    font-family: var(--sans); font-size: 12px; margin-bottom: 16px;
+    outline: none; transition: border-color 0.15s;
+  }
+  .search-bar:focus { border-color: var(--blue); }
+  .search-bar::placeholder { color: var(--muted); }
+</style>
+
+<meta name="author" content="caar2oon">
+<meta name="copyright" content="(c) 2026 caar2oon. Licensed under CC BY-NC-ND 4.0.">
+<link rel="license" href="https://creativecommons.org/licenses/by-nc-nd/4.0/">
+<style id="cw-style">
+#cw-overlay{position:fixed;inset:0;pointer-events:none;z-index:2147483646;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='420' height='260'><text x='50%' y='50%' fill='%23ffffff' fill-opacity='0.05' font-family='monospace' font-size='20' font-weight='700' text-anchor='middle' transform='rotate(-28 210 130)'>© caar2oon · 2026</text></svg>");
+  background-repeat:repeat}
+#cw-badge{position:fixed;right:12px;bottom:12px;z-index:2147483647;
+  font:600 11px/1.4 ui-monospace,Menlo,Consolas,monospace;color:#cdd9e5;
+  background:rgba(13,17,23,.85);border:1px solid rgba(255,255,255,.18);
+  border-radius:6px;padding:5px 10px;backdrop-filter:blur(4px)}
+#cw-badge a{color:#61afef;text-decoration:none}
+#cw-foot{text-align:center;font:12px/1.6 system-ui,sans-serif;color:#8b949e;
+  padding:14px 20px 54px;border-top:1px solid rgba(255,255,255,.08)}
+#cw-foot a{color:#61afef;text-decoration:none}
+@media print{
+  #cw-overlay{position:fixed;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='420' height='260'><text x='50%' y='50%' fill='%23000000' fill-opacity='0.08' font-family='monospace' font-size='20' font-weight='700' text-anchor='middle' transform='rotate(-28 210 130)'>© caar2oon · 2026</text></svg>");
+    -webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #cw-badge{color:#000;background:#fff;border-color:#999}
+}
+@media (max-width:600px){#cw-badge{font-size:10px;right:6px;bottom:6px}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="header-icon">🔍</div>
+    <div>
+      <h1>Android MASTG Security Testing Cheat Sheet</h1>
+      <p>OWASP MASVS v2.0 · Complete Static &amp; Dynamic Analysis Guide for Beginners</p>
+    </div>
+  </div>
+  <div class="badges">
+    <span class="badge badge-blue">MASTG v1.7.0</span>
+    <span class="badge badge-green">MASVS v2.0.0</span>
+    <span class="badge badge-purple">Android Only</span>
+  </div>
+</div>
+
+<div class="tab-nav">
+  <button class="tab-btn active" onclick="switchTab('static')">🔬 Static Analysis (JADX)</button>
+  <button class="tab-btn" onclick="switchTab('dynamic')">⚡ Dynamic Analysis</button>
+  <button class="tab-btn" onclick="switchTab('howto')">📖 How to Use JADX</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  STATIC ANALYSIS TAB                                   -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="tab-panel active" id="tab-static">
+<div class="container">
+
+  <div class="intro-card">
+    <h3>📌 How to use this cheat sheet with JADX</h3>
+    <p>Open the APK in JADX-GUI → press <strong>Ctrl+Shift+F</strong> (Search in all files) → type the keyword → check the result against the verdict table below. Each card tells you exactly what to look for and what to report.</p>
+    <ul>
+      <li>🔴 <strong>REPORT</strong> = Found value is a vulnerability — write it up</li>
+      <li>🟡 <strong>CONTEXT</strong> = Needs manual review — check how it's used</li>
+      <li>🟢 <strong>OK / SAFE</strong> = This is expected, do not report</li>
+    </ul>
+  </div>
+
+  <div class="legend">
+    <span class="legend-title">Test Type:</span>
+    <span class="legend-item"><span class="type-pill type-static">STATIC</span> JADX only</span>
+    <span class="legend-item"><span class="type-pill type-dynamic">DYNAMIC</span> Runtime / Frida</span>
+    <span class="legend-item"><span class="type-pill type-both">BOTH</span> Static + Dynamic</span>
+    <span style="margin-left:auto"></span>
+    <span class="legend-title">Verdict:</span>
+    <span class="legend-item"><span class="dot dot-red"></span> REPORT</span>
+    <span class="legend-item"><span class="dot dot-yellow"></span> CONTEXT</span>
+    <span class="legend-item"><span class="dot dot-green"></span> SAFE</span>
+  </div>
+
+  <input class="search-bar" id="staticSearch" placeholder="🔍  Filter tests by keyword, test name, or MASVS ID..." oninput="filterCards()">
+
+  <!-- ══ STORAGE ══ -->
+  <div class="section-heading">
+    <h2>💾 MASVS-STORAGE — Sensitive Data Storage</h2>
+    <span class="section-tag">STORAGE</span>
+    <span class="count-badge">6 tests</span>
+  </div>
+  <div class="card-grid" id="storage-cards">
+
+    <div class="card" data-tags="sharedpreferences getsharedpreferences MODE_WORLD_READABLE MODE_WORLD_WRITEABLE storage">
+      <div class="card-header">
+        <span class="card-id">STOR-01</span>
+        <span class="card-title">Sensitive Data in SharedPreferences</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">SharedPreferences stores key-value pairs as XML files on disk. If passwords, tokens, or PII are saved here in plaintext, any other app with root access or backup access can read them.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in JADX</div>
+          <div class="kw-list">
+            <span class="kw kw-red">getSharedPreferences</span>
+            <span class="kw kw-red">SharedPreferences</span>
+            <span class="kw kw-red">putString</span>
+            <span class="kw kw-red">MODE_WORLD_READABLE</span>
+            <span class="kw kw-red">MODE_WORLD_WRITEABLE</span>
+            <span class="kw kw-yellow">commit()</span>
+            <span class="kw kw-yellow">apply()</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>putString("password", userPass)</code></td><td class="v-found">🔴 REPORT</td><td>Plaintext password in prefs</td></tr>
+          <tr><td><code>putString("token", jwt)</code></td><td class="v-found">🔴 REPORT</td><td>Auth token stored insecurely</td></tr>
+          <tr><td><code>MODE_WORLD_READABLE</code></td><td class="v-found">🔴 REPORT</td><td>Other apps can read the file</td></tr>
+          <tr><td><code>putBoolean("isLoggedIn", true)</code></td><td class="v-safe">🟢 SAFE</td><td>Non-sensitive boolean flag</td></tr>
+          <tr><td>Encrypted value stored</td><td class="v-safe">🟢 SAFE</td><td>Properly encrypted before storage</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="sqlite database openorcreatedatabase rawquery query execsql storage">
+      <div class="card-header">
+        <span class="card-id">STOR-02</span>
+        <span class="card-title">Sensitive Data in SQLite Database</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">SQLite databases are stored at <code>/data/data/&lt;pkg&gt;/databases/</code>. Passwords, tokens, and personal data stored in plaintext columns can be extracted from the device.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in JADX</div>
+          <div class="kw-list">
+            <span class="kw kw-red">openOrCreateDatabase</span>
+            <span class="kw kw-red">SQLiteDatabase</span>
+            <span class="kw kw-red">SQLiteOpenHelper</span>
+            <span class="kw kw-yellow">execSQL</span>
+            <span class="kw kw-yellow">rawQuery</span>
+            <span class="kw kw-yellow">CREATE TABLE</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>Column named <code>password</code>, <code>token</code>, <code>ssn</code></td><td class="v-found">🔴 REPORT</td><td>Likely storing sensitive data unencrypted</td></tr>
+          <tr><td>No SQLCipher / encryption wrapper</td><td class="v-ctx">🟡 CONTEXT</td><td>Check what data is actually stored</td></tr>
+          <tr><td>SQLCipher usage found</td><td class="v-safe">🟢 SAFE</td><td>Database is encrypted at rest</td></tr>
+          <tr><td>Only non-sensitive data (prefs, settings)</td><td class="v-safe">🟢 SAFE</td><td>No sensitive data at risk</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="log.d log.e log.v log.i log.w logcat logging storage leak">
+      <div class="card-header">
+        <span class="card-id">STOR-03</span>
+        <span class="card-title">Sensitive Data in Logs (Logcat)</span>
+        <span class="card-type"><span class="type-pill type-both">BOTH</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">Android logs are readable by any app with READ_LOGS permission. Passwords, tokens, or PII printed to logcat = instant data leak on rooted or debug devices.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in JADX</div>
+          <div class="kw-list">
+            <span class="kw kw-red">Log.d</span>
+            <span class="kw kw-red">Log.e</span>
+            <span class="kw kw-red">Log.v</span>
+            <span class="kw kw-red">Log.i</span>
+            <span class="kw kw-red">Log.w</span>
+            <span class="kw kw-yellow">System.out.println</span>
+            <span class="kw kw-yellow">printStackTrace</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>Log.d("TAG", "password=" + pass)</code></td><td class="v-found">🔴 REPORT</td><td>Password in log output</td></tr>
+          <tr><td><code>Log.d("TAG", response.toString())</code></td><td class="v-ctx">🟡 CONTEXT</td><td>Check if response contains tokens/PII</td></tr>
+          <tr><td><code>Log.d("TAG", "user clicked button")</code></td><td class="v-safe">🟢 SAFE</td><td>Non-sensitive UI event log</td></tr>
+          <tr><td>Logs only in debug builds (BuildConfig.DEBUG check)</td><td class="v-safe">🟢 SAFE</td><td>Disabled in release</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="external storage getexternalfilesdir environment.getexternalstoragedirectory sdcard write_external_storage">
+      <div class="card-header">
+        <span class="card-id">STOR-04</span>
+        <span class="card-title">Sensitive Data on External Storage</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">External storage (SD card / public folders) is world-readable. Any app or user can access files saved there without any permission. Never store sensitive data externally.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in JADX</div>
+          <div class="kw-list">
+            <span class="kw kw-red">getExternalFilesDir</span>
+            <span class="kw kw-red">getExternalStorageDirectory</span>
+            <span class="kw kw-red">WRITE_EXTERNAL_STORAGE</span>
+            <span class="kw kw-red">Environment.getExternalStoragePublicDirectory</span>
+            <span class="kw kw-yellow">/sdcard/</span>
+            <span class="kw kw-yellow">/storage/emulated/</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>Credentials/tokens written to external path</td><td class="v-found">🔴 REPORT</td><td>World-readable sensitive data</td></tr>
+          <tr><td>Database file saved to SD card</td><td class="v-found">🔴 REPORT</td><td>Database accessible without permissions</td></tr>
+          <tr><td>Profile photos / media saved externally</td><td class="v-safe">🟢 SAFE</td><td>Non-sensitive media files</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="keyboard autocomplete autofill inputtype textpassword textnosuggestions FLAG_SECURE">
+      <div class="card-header">
+        <span class="card-id">STOR-05</span>
+        <span class="card-title">Keyboard Cache / Autocomplete on Sensitive Fields</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">Android keyboards cache input text for autocomplete suggestions. If password or card fields allow caching, that data is stored on disk by the keyboard app — a huge leak.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in JADX / XML layout</div>
+          <div class="kw-list">
+            <span class="kw kw-green">textPassword</span>
+            <span class="kw kw-green">textNoSuggestions</span>
+            <span class="kw kw-red">InputType.TYPE_CLASS_TEXT</span>
+            <span class="kw kw-yellow">android:inputType</span>
+            <span class="kw kw-yellow">setInputType</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>Password field without <code>textPassword</code></td><td class="v-found">🔴 REPORT</td><td>Keyboard will cache the password</td></tr>
+          <tr><td><code>inputType="textPassword"</code> on password field</td><td class="v-safe">🟢 SAFE</td><td>Correct — disables autocomplete</td></tr>
+          <tr><td><code>textNoSuggestions</code> on card/sensitive field</td><td class="v-safe">🟢 SAFE</td><td>Correct — disables keyboard cache</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="FLAG_SECURE screenshot screencapture allowbackup android:allowBackup backup agent">
+      <div class="card-header">
+        <span class="card-id">STOR-06</span>
+        <span class="card-title">Backup &amp; Screenshot Exposure</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">If <code>android:allowBackup="true"</code> in AndroidManifest.xml, the app's data (including databases and sharedprefs) can be extracted via ADB. Screenshots in recent apps also expose sensitive screens.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in AndroidManifest.xml &amp; JADX</div>
+          <div class="kw-list">
+            <span class="kw kw-red">android:allowBackup="true"</span>
+            <span class="kw kw-green">android:allowBackup="false"</span>
+            <span class="kw kw-red">FLAG_SECURE</span>
+            <span class="kw kw-yellow">fullBackupContent</span>
+            <span class="kw kw-yellow">dataExtractionRules</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>allowBackup="true"</code> with sensitive data</td><td class="v-found">🔴 REPORT</td><td>Data extractable via <code>adb backup</code></td></tr>
+          <tr><td><code>FLAG_SECURE</code> missing on sensitive screens</td><td class="v-ctx">🟡 CONTEXT</td><td>Screen may appear in recent apps screenshot</td></tr>
+          <tr><td><code>allowBackup="false"</code></td><td class="v-safe">🟢 SAFE</td><td>Backup disabled correctly</td></tr>
+          <tr><td><code>FLAG_SECURE</code> set on Activity</td><td class="v-safe">🟢 SAFE</td><td>Prevents screenshots of sensitive screen</td></tr>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /storage-cards -->
+
+  <!-- ══ CRYPTO ══ -->
+  <div class="section-heading">
+    <h2>🔐 MASVS-CRYPTO — Cryptography</h2>
+    <span class="section-tag">CRYPTO</span>
+    <span class="count-badge">4 tests</span>
+  </div>
+  <div class="card-grid" id="crypto-cards">
+
+    <div class="card" data-tags="des 3des rc4 md5 sha1 ecb mode cipher getinstance weak algorithm">
+      <div class="card-header">
+        <span class="card-id">CRYP-01</span>
+        <span class="card-title">Weak / Deprecated Crypto Algorithms</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">Older algorithms like DES, 3DES, RC4, MD5, SHA-1, or ECB mode are considered broken or weak. They offer little real security and should be replaced with AES-256-GCM, SHA-256+, etc.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in JADX</div>
+          <div class="kw-list">
+            <span class="kw kw-red">DES</span>
+            <span class="kw kw-red">3DES</span>
+            <span class="kw kw-red">RC4</span>
+            <span class="kw kw-red">MD5</span>
+            <span class="kw kw-red">SHA-1</span>
+            <span class="kw kw-red">ECB</span>
+            <span class="kw kw-red">AES/ECB</span>
+            <span class="kw kw-green">AES/GCM</span>
+            <span class="kw kw-green">SHA-256</span>
+            <span class="kw kw-yellow">Cipher.getInstance</span>
+            <span class="kw kw-yellow">MessageDigest</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>Cipher.getInstance("DES")</code></td><td class="v-found">🔴 REPORT</td><td>DES is 56-bit, easily brute-forced</td></tr>
+          <tr><td><code>MessageDigest.getInstance("MD5")</code> for passwords</td><td class="v-found">🔴 REPORT</td><td>MD5 is collision-broken, not for passwords</td></tr>
+          <tr><td><code>Cipher.getInstance("AES/ECB/PKCS5Padding")</code></td><td class="v-found">🔴 REPORT</td><td>ECB mode reveals patterns in ciphertext</td></tr>
+          <tr><td><code>Cipher.getInstance("AES/GCM/NoPadding")</code></td><td class="v-safe">🟢 SAFE</td><td>GCM is authenticated, secure mode</td></tr>
+          <tr><td>MD5 used for non-security checksums (file integrity)</td><td class="v-ctx">🟡 CONTEXT</td><td>OK for non-security use, flag if security context</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="hardcoded key secret password aes key iv salt static final string">
+      <div class="card-header">
+        <span class="card-id">CRYP-02</span>
+        <span class="card-title">Hardcoded Cryptographic Keys / IVs</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">Hardcoded encryption keys baked into the APK can be extracted by any attacker who decompiles the app. The key should be derived from user input, stored in the Android Keystore, or generated at runtime.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in JADX</div>
+          <div class="kw-list">
+            <span class="kw kw-red">private static final String KEY</span>
+            <span class="kw kw-red">byte[] key = {</span>
+            <span class="kw kw-red">SecretKeySpec</span>
+            <span class="kw kw-red">IvParameterSpec</span>
+            <span class="kw kw-yellow">getBytes("UTF-8")</span>
+            <span class="kw kw-yellow">Base64.decode</span>
+            <span class="kw kw-green">AndroidKeyStore</span>
+            <span class="kw kw-green">KeyGenerator</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>String key = "MySecretKey12345";</code></td><td class="v-found">🔴 REPORT</td><td>Hardcoded key in source — anyone can find it</td></tr>
+          <tr><td><code>new SecretKeySpec("hardcoded".getBytes(), "AES")</code></td><td class="v-found">🔴 REPORT</td><td>Key derived from hardcoded string</td></tr>
+          <tr><td>Key loaded from Android Keystore</td><td class="v-safe">🟢 SAFE</td><td>Hardware-backed secure key storage</td></tr>
+          <tr><td>Key derived from user password via PBKDF2</td><td class="v-safe">🟢 SAFE</td><td>Key changes per user, not hardcoded</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="random securerandom math.random seed predictable nonce iv">
+      <div class="card-header">
+        <span class="card-id">CRYP-03</span>
+        <span class="card-title">Weak Random Number Generation</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc"><code>Math.random()</code> and <code>Random</code> class are not cryptographically secure — their output is predictable. For security-sensitive operations (token generation, IVs, nonces), always use <code>SecureRandom</code>.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in JADX</div>
+          <div class="kw-list">
+            <span class="kw kw-red">new Random()</span>
+            <span class="kw kw-red">Math.random()</span>
+            <span class="kw kw-red">Random.nextInt</span>
+            <span class="kw kw-red">setSeed</span>
+            <span class="kw kw-green">SecureRandom</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>new Random()</code> used for token/IV/nonce</td><td class="v-found">🔴 REPORT</td><td>Predictable — not safe for crypto</td></tr>
+          <tr><td><code>new Random(System.currentTimeMillis())</code></td><td class="v-found">🔴 REPORT</td><td>Seed based on time, trivially predictable</td></tr>
+          <tr><td><code>new SecureRandom()</code> for IV or token</td><td class="v-safe">🟢 SAFE</td><td>Cryptographically secure RNG</td></tr>
+          <tr><td><code>new Random()</code> for game dice / UI animations</td><td class="v-safe">🟢 SAFE</td><td>Non-security use, perfectly fine</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="keystore androidkeystore keystoreexception key management pbkdf2 keygenerator">
+      <div class="card-header">
+        <span class="card-id">CRYP-04</span>
+        <span class="card-title">Improper Key Management</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">Keys should be stored in Android Keystore (hardware-backed). If keys are written to SharedPreferences, files, or strings in memory, they are vulnerable to extraction.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in JADX</div>
+          <div class="kw-list">
+            <span class="kw kw-green">AndroidKeyStore</span>
+            <span class="kw kw-green">KeyStore.getInstance("AndroidKeyStore")</span>
+            <span class="kw kw-red">putString.*key</span>
+            <span class="kw kw-yellow">KeyPairGenerator</span>
+            <span class="kw kw-yellow">KeyGenParameterSpec</span>
+            <span class="kw kw-red">BASE64.*key</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>Key saved to SharedPreferences</td><td class="v-found">🔴 REPORT</td><td>Key stored insecurely on disk</td></tr>
+          <tr><td>Key saved as a static string in code</td><td class="v-found">🔴 REPORT</td><td>Extractable from APK</td></tr>
+          <tr><td><code>KeyStore.getInstance("AndroidKeyStore")</code></td><td class="v-safe">🟢 SAFE</td><td>Proper secure key storage</td></tr>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /crypto-cards -->
+
+  <!-- ══ AUTH ══ -->
+  <div class="section-heading">
+    <h2>🔑 MASVS-AUTH — Authentication &amp; Authorization</h2>
+    <span class="section-tag">AUTH</span>
+    <span class="count-badge">3 tests</span>
+  </div>
+  <div class="card-grid" id="auth-cards">
+
+    <div class="card" data-tags="biometric fingerprint face keyguardmanager authenticate biometricprompt fingerprintmanager">
+      <div class="card-header">
+        <span class="card-id">AUTH-01</span>
+        <span class="card-title">Biometric Authentication Implementation</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">Biometrics should be used with <code>BiometricPrompt</code> + crypto key, not just a boolean check. If biometric result is ignored and access is granted regardless, it's bypassable.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in JADX</div>
+          <div class="kw-list">
+            <span class="kw kw-yellow">BiometricPrompt</span>
+            <span class="kw kw-red">FingerprintManager</span>
+            <span class="kw kw-red">KeyguardManager</span>
+            <span class="kw kw-red">onAuthenticationSucceeded</span>
+            <span class="kw kw-yellow">setUserAuthenticationRequired</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>Auth success just sets a boolean flag, no crypto unlock</td><td class="v-found">🔴 REPORT</td><td>Bypassable via Frida/hook</td></tr>
+          <tr><td>Uses deprecated <code>FingerprintManager</code></td><td class="v-ctx">🟡 CONTEXT</td><td>Deprecated but check if actual vuln</td></tr>
+          <tr><td>BiometricPrompt with cryptographic key unlock</td><td class="v-safe">🟢 SAFE</td><td>Crypto-bound, not just a flag</td></tr>
+          <tr><td><code>setUserAuthenticationRequired(true)</code> on key</td><td class="v-safe">🟢 SAFE</td><td>Key unusable without authentication</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="jwt token session oauth bearer authorization hardcoded credentials username password">
+      <div class="card-header">
+        <span class="card-id">AUTH-02</span>
+        <span class="card-title">Hardcoded Credentials / Tokens</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">Hardcoded usernames, passwords, API keys, or tokens in the APK source code can be extracted by anyone who decompiles the app — a trivial attack.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in JADX</div>
+          <div class="kw-list">
+            <span class="kw kw-red">password =</span>
+            <span class="kw kw-red">apiKey =</span>
+            <span class="kw kw-red">secret =</span>
+            <span class="kw kw-red">token =</span>
+            <span class="kw kw-red">Authorization</span>
+            <span class="kw kw-red">Bearer</span>
+            <span class="kw kw-yellow">BuildConfig</span>
+            <span class="kw kw-yellow">getString(R.string</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>String password = "admin123";</code></td><td class="v-found">🔴 REPORT</td><td>Hardcoded credential extractable from APK</td></tr>
+          <tr><td><code>String apiKey = "sk-live-xxxx";</code></td><td class="v-found">🔴 REPORT</td><td>Live API key in APK source</td></tr>
+          <tr><td>Credentials loaded from server at runtime</td><td class="v-safe">🟢 SAFE</td><td>Not stored in APK</td></tr>
+          <tr><td>Build config with dev/test-only keys</td><td class="v-ctx">🟡 CONTEXT</td><td>Check if these are real production keys</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="intent activity exported pending intent implicit broadcast deeplink">
+      <div class="card-header">
+        <span class="card-id">AUTH-03</span>
+        <span class="card-title">Insecure Intent / Deep Link for Auth</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">If authentication tokens or session data are passed via exported Intents, deep links, or broadcast receivers without validation, attackers can intercept or inject values.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in JADX</div>
+          <div class="kw-list">
+            <span class="kw kw-red">android:exported="true"</span>
+            <span class="kw kw-red">getIntent().getData()</span>
+            <span class="kw kw-yellow">parseUri</span>
+            <span class="kw kw-yellow">intent.getStringExtra</span>
+            <span class="kw kw-yellow">PendingIntent</span>
+            <span class="kw kw-red">sendBroadcast</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>Token passed via exported Activity intent</td><td class="v-found">🔴 REPORT</td><td>Other apps can intercept the intent</td></tr>
+          <tr><td>Deep link callback URL not validated</td><td class="v-found">🔴 REPORT</td><td>OAuth redirect hijacking risk</td></tr>
+          <tr><td>Intent within same app, not exported</td><td class="v-safe">🟢 SAFE</td><td>Internal only, no external risk</td></tr>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /auth-cards -->
+
+  <!-- ══ NETWORK ══ -->
+  <div class="section-heading">
+    <h2>🌐 MASVS-NETWORK — Network Communication</h2>
+    <span class="section-tag">NETWORK</span>
+    <span class="count-badge">4 tests</span>
+  </div>
+  <div class="card-grid" id="network-cards">
+
+    <div class="card" data-tags="http cleartext ssl tls network security config cleartexttrafficpermitted usesCleartextTraffic">
+      <div class="card-header">
+        <span class="card-id">NET-01</span>
+        <span class="card-title">Cleartext HTTP Traffic</span>
+        <span class="card-type"><span class="type-pill type-both">BOTH</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">All network traffic should use HTTPS. If the app uses plain HTTP, any traffic on the same network can be intercepted (MITM). Check AndroidManifest and Network Security Config.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in JADX / AndroidManifest</div>
+          <div class="kw-list">
+            <span class="kw kw-red">http://</span>
+            <span class="kw kw-red">usesCleartextTraffic="true"</span>
+            <span class="kw kw-red">cleartextTrafficPermitted="true"</span>
+            <span class="kw kw-green">https://</span>
+            <span class="kw kw-yellow">network_security_config</span>
+            <span class="kw kw-yellow">OkHttpClient</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>http://api.example.com</code> in code</td><td class="v-found">🔴 REPORT</td><td>Unencrypted traffic, MITM-able</td></tr>
+          <tr><td><code>usesCleartextTraffic="true"</code></td><td class="v-found">🔴 REPORT</td><td>Explicitly allows HTTP</td></tr>
+          <tr><td>Only <code>https://</code> URLs</td><td class="v-safe">🟢 SAFE</td><td>All traffic encrypted</td></tr>
+          <tr><td>http in debug config only</td><td class="v-ctx">🟡 CONTEXT</td><td>Flag if debug config ships in release</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="ssl certificate validation trustmanager hostnameVerifier x509 allowAllHostnames ALLOW_ALL_HOSTNAME_VERIFIER">
+      <div class="card-header">
+        <span class="card-id">NET-02</span>
+        <span class="card-title">SSL Certificate Validation Disabled</span>
+        <span class="card-type"><span class="type-pill type-both">BOTH</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">Some developers disable SSL cert validation to avoid errors during testing and forget to re-enable it. This allows any attacker with a fake certificate to intercept ALL HTTPS traffic.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in JADX</div>
+          <div class="kw-list">
+            <span class="kw kw-red">ALLOW_ALL_HOSTNAME_VERIFIER</span>
+            <span class="kw kw-red">AllowAllHostnameVerifier</span>
+            <span class="kw kw-red">checkServerTrusted</span>
+            <span class="kw kw-red">X509TrustManager</span>
+            <span class="kw kw-red">trustAllCerts</span>
+            <span class="kw kw-red">setHostnameVerifier</span>
+            <span class="kw kw-red">onReceivedSslError</span>
+            <span class="kw kw-red">handler.proceed()</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>checkServerTrusted(){}</code> (empty body)</td><td class="v-found">🔴 REPORT</td><td>Accepts any certificate, no validation</td></tr>
+          <tr><td><code>ALLOW_ALL_HOSTNAME_VERIFIER</code></td><td class="v-found">🔴 REPORT</td><td>Hostname not verified = MITM possible</td></tr>
+          <tr><td><code>handler.proceed()</code> in onReceivedSslError</td><td class="v-found">🔴 REPORT</td><td>SSL error silently ignored in WebView</td></tr>
+          <tr><td>Default Android SSL validation (no override)</td><td class="v-safe">🟢 SAFE</td><td>Android validates certs properly by default</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="certificate pinning OkHttp CertificatePinner network_security_config pin-set sha256 trustkit">
+      <div class="card-header">
+        <span class="card-id">NET-03</span>
+        <span class="card-title">Certificate Pinning</span>
+        <span class="card-type"><span class="type-pill type-both">BOTH</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">Certificate pinning ties the app to a specific server certificate or public key, preventing MITM even with a trusted CA cert. Check if pinning is implemented and not trivially bypassable.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in JADX / res/xml/</div>
+          <div class="kw-list">
+            <span class="kw kw-green">CertificatePinner</span>
+            <span class="kw kw-green">pin-set</span>
+            <span class="kw kw-green">sha256/</span>
+            <span class="kw kw-yellow">TrustKit</span>
+            <span class="kw kw-yellow">network_security_config</span>
+            <span class="kw kw-red">No pinning found</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>No CertificatePinner, no pin-set in NSC</td><td class="v-ctx">🟡 CONTEXT</td><td>L2 requirement — report if high-security app</td></tr>
+          <tr><td>Pinning found but uses expired/old pins only</td><td class="v-found">🔴 REPORT</td><td>Pinning will break or be bypassable</td></tr>
+          <tr><td>OkHttp <code>CertificatePinner</code> with sha256 pins</td><td class="v-safe">🟢 SAFE</td><td>Properly pinned</td></tr>
+          <tr><td>Network Security Config with <code>pin-set</code></td><td class="v-safe">🟢 SAFE</td><td>OS-level pinning in place</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="TLS version SSLContext TLSv1 TLSv1.0 TLSv1.1 cipher suite protocol">
+      <div class="card-header">
+        <span class="card-id">NET-04</span>
+        <span class="card-title">Weak TLS Versions / Cipher Suites</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">TLS 1.0 and 1.1 are deprecated (POODLE, BEAST). Apps should use TLS 1.2+ with strong cipher suites. Check if the app forces old TLS versions.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in JADX</div>
+          <div class="kw-list">
+            <span class="kw kw-red">TLSv1</span>
+            <span class="kw kw-red">TLSv1.0</span>
+            <span class="kw kw-red">TLSv1.1</span>
+            <span class="kw kw-red">SSLv3</span>
+            <span class="kw kw-red">SSLContext.getInstance("SSL")</span>
+            <span class="kw kw-green">TLSv1.2</span>
+            <span class="kw kw-green">TLSv1.3</span>
+            <span class="kw kw-yellow">SSLContext.getInstance</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>SSLContext.getInstance("SSLv3")</code></td><td class="v-found">🔴 REPORT</td><td>SSLv3 is completely broken (POODLE)</td></tr>
+          <tr><td><code>SSLContext.getInstance("TLSv1")</code></td><td class="v-found">🔴 REPORT</td><td>TLS 1.0 deprecated, vulnerable</td></tr>
+          <tr><td>Only TLS 1.2 / 1.3 configured</td><td class="v-safe">🟢 SAFE</td><td>Modern secure TLS versions</td></tr>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /network-cards -->
+
+  <!-- ══ PLATFORM ══ -->
+  <div class="section-heading">
+    <h2>📱 MASVS-PLATFORM — Platform Interaction</h2>
+    <span class="section-tag">PLATFORM</span>
+    <span class="count-badge">7 tests</span>
+  </div>
+  <div class="card-grid" id="platform-cards">
+
+    <div class="card" data-tags="intent activity exported broadcast receiver service manifest android:exported">
+      <div class="card-header">
+        <span class="card-id">PLAT-01</span>
+        <span class="card-title">Exported Components in AndroidManifest</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">Activities, Services, BroadcastReceivers, and ContentProviders with <code>android:exported="true"</code> are accessible to ALL apps on the device. Only export what is intentionally public.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in AndroidManifest.xml</div>
+          <div class="kw-list">
+            <span class="kw kw-red">android:exported="true"</span>
+            <span class="kw kw-yellow">intent-filter</span>
+            <span class="kw kw-yellow">android:permission</span>
+            <span class="kw kw-green">android:exported="false"</span>
+            <span class="kw kw-red">android:protectionLevel</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>Auth/admin Activity with <code>exported="true"</code>, no permission</td><td class="v-found">🔴 REPORT</td><td>Any app can launch this Activity</td></tr>
+          <tr><td>Service exported with no permission check</td><td class="v-found">🔴 REPORT</td><td>Any app can invoke the service</td></tr>
+          <tr><td>Launcher Activity exported with intent-filter</td><td class="v-safe">🟢 SAFE</td><td>Expected — this is the main entry point</td></tr>
+          <tr><td>Export with proper <code>android:permission</code> check</td><td class="v-safe">🟢 SAFE</td><td>Protected by permission gate</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="content provider query insert update delete uri grantUriPermissions exported provider">
+      <div class="card-header">
+        <span class="card-id">PLAT-02</span>
+        <span class="card-title">Insecure Content Provider</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">ContentProviders expose app data via a URI interface. If exported without permission checks, other apps can query, insert, or delete your app's data including private DB rows.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in JADX</div>
+          <div class="kw-list">
+            <span class="kw kw-red">ContentProvider</span>
+            <span class="kw kw-red">android:exported="true"</span>
+            <span class="kw kw-yellow">getContentResolver</span>
+            <span class="kw kw-yellow">query(Uri</span>
+            <span class="kw kw-yellow">grantUriPermissions</span>
+            <span class="kw kw-red">readPermission</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>ContentProvider exported, no readPermission</td><td class="v-found">🔴 REPORT</td><td>Any app can read its data</td></tr>
+          <tr><td>SQL injection in provider's <code>query()</code></td><td class="v-found">🔴 REPORT</td><td>Provider accepts unsanitized input</td></tr>
+          <tr><td>Provider with <code>readPermission</code> + <code>writePermission</code></td><td class="v-safe">🟢 SAFE</td><td>Access controlled by permissions</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="webview javascript setjavascriptenabled addjavascriptinterface shouldoverrideurlloading file access">
+      <div class="card-header">
+        <span class="card-id">PLAT-03</span>
+        <span class="card-title">Insecure WebView Configuration</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">WebViews are embedded browsers. Misconfigured WebViews with JavaScript + JavaScript interface + file access can allow XSS → native code execution (one of the most critical mobile vulns).</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in JADX</div>
+          <div class="kw-list">
+            <span class="kw kw-red">setJavaScriptEnabled(true)</span>
+            <span class="kw kw-red">addJavascriptInterface</span>
+            <span class="kw kw-red">setAllowFileAccess(true)</span>
+            <span class="kw kw-red">setAllowUniversalAccessFromFileURLs(true)</span>
+            <span class="kw kw-red">setAllowFileAccessFromFileURLs(true)</span>
+            <span class="kw kw-yellow">loadUrl</span>
+            <span class="kw kw-yellow">evaluateJavascript</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>addJavascriptInterface</code> + JS enabled + loads remote URL</td><td class="v-found">🔴 REPORT</td><td>JS can call native Android methods — critical</td></tr>
+          <tr><td><code>setAllowUniversalAccessFromFileURLs(true)</code></td><td class="v-found">🔴 REPORT</td><td>JS can read any file on device</td></tr>
+          <tr><td>JS enabled but no <code>addJavascriptInterface</code></td><td class="v-ctx">🟡 CONTEXT</td><td>Check for XSS risk in loaded content</td></tr>
+          <tr><td><code>setJavaScriptEnabled(false)</code></td><td class="v-safe">🟢 SAFE</td><td>JS disabled — WebView attack surface reduced</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="clipboard copytoclipboard clipboard manager sensitive data password">
+      <div class="card-header">
+        <span class="card-id">PLAT-04</span>
+        <span class="card-title">Sensitive Data in Clipboard</span>
+        <span class="card-type"><span class="type-pill type-both">BOTH</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">If password fields allow copy-paste, the content goes to the system clipboard — readable by any app with clipboard access. Sensitive fields should disable copy functionality.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in JADX</div>
+          <div class="kw-list">
+            <span class="kw kw-red">ClipboardManager</span>
+            <span class="kw kw-red">setPrimaryClip</span>
+            <span class="kw kw-yellow">copyToClipboard</span>
+            <span class="kw kw-yellow">setMovementMethod</span>
+            <span class="kw kw-green">setLongClickable(false)</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>Password/PIN field allows long-press copy</td><td class="v-found">🔴 REPORT</td><td>Sensitive data accessible in clipboard</td></tr>
+          <tr><td><code>setLongClickable(false)</code> on sensitive field</td><td class="v-safe">🟢 SAFE</td><td>Copy disabled on sensitive field</td></tr>
+          <tr><td>Copy of non-sensitive text (username, promo code)</td><td class="v-safe">🟢 SAFE</td><td>Not sensitive, copy is expected</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="implicit intent intent-filter action data type scheme deeplink url scheme custom">
+      <div class="card-header">
+        <span class="card-id">PLAT-05</span>
+        <span class="card-title">Insecure Custom URL Scheme / Deep Link</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">Custom URL schemes (e.g. <code>myapp://</code>) can be invoked by any app or web page. If the app performs sensitive actions (like auto-login) based on deep link parameters without validation, it's exploitable.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in JADX / Manifest</div>
+          <div class="kw-list">
+            <span class="kw kw-yellow">android:scheme</span>
+            <span class="kw kw-yellow">ACTION_VIEW</span>
+            <span class="kw kw-yellow">getData()</span>
+            <span class="kw kw-red">getQueryParameter</span>
+            <span class="kw kw-red">parseUri</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>Deep link passes token param without state validation</td><td class="v-found">🔴 REPORT</td><td>OAuth redirect hijacking / CSRF</td></tr>
+          <tr><td>Deep link opens WebView with untrusted URL</td><td class="v-found">🔴 REPORT</td><td>Open redirect / XSS via deep link</td></tr>
+          <tr><td>Deep link validated before acting on parameters</td><td class="v-safe">🟢 SAFE</td><td>Proper input validation in place</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="overlay tapjacking FLAG_WINDOW_IS_OBSCURED obscured sensitive ui button clickjacking">
+      <div class="card-header">
+        <span class="card-id">PLAT-06</span>
+        <span class="card-title">Tapjacking / UI Overlay Attacks</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">A malicious app can draw an overlay over your app's sensitive buttons (like "Confirm Transfer"). Without touch filtering, users can be tricked into clicking buttons they can't see — tapjacking.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in JADX</div>
+          <div class="kw-list">
+            <span class="kw kw-green">filterTouchesWhenObscured</span>
+            <span class="kw kw-green">FLAG_WINDOW_IS_OBSCURED</span>
+            <span class="kw kw-red">Missing filterTouchesWhenObscured</span>
+            <span class="kw kw-yellow">setFilterTouchesWhenObscured</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>Sensitive buttons (confirm, pay) without touch filter</td><td class="v-ctx">🟡 CONTEXT</td><td>Test with overlay app to confirm exploitability</td></tr>
+          <tr><td><code>filterTouchesWhenObscured="true"</code> on buttons</td><td class="v-safe">🟢 SAFE</td><td>Protected against overlay attacks</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="permission dangerous read_contacts write_contacts location camera microphone permission request">
+      <div class="card-header">
+        <span class="card-id">PLAT-07</span>
+        <span class="card-title">Overprivileged Permissions</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">Apps should only request permissions they actually need. Excessive permissions increase the attack surface and violate the principle of least privilege.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in AndroidManifest.xml</div>
+          <div class="kw-list">
+            <span class="kw kw-yellow">uses-permission</span>
+            <span class="kw kw-red">READ_CONTACTS</span>
+            <span class="kw kw-red">RECORD_AUDIO</span>
+            <span class="kw kw-red">ACCESS_FINE_LOCATION</span>
+            <span class="kw kw-red">READ_CALL_LOG</span>
+            <span class="kw kw-red">CAMERA</span>
+            <span class="kw kw-red">SEND_SMS</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>RECORD_AUDIO in a calculator app</td><td class="v-found">🔴 REPORT</td><td>No legitimate reason for microphone access</td></tr>
+          <tr><td>READ_CONTACTS in a banking app with no contacts feature</td><td class="v-found">🔴 REPORT</td><td>Unnecessary sensitive data access</td></tr>
+          <tr><td>CAMERA in a QR scanner app</td><td class="v-safe">🟢 SAFE</td><td>Required for core functionality</td></tr>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /platform-cards -->
+
+  <!-- ══ CODE ══ -->
+  <div class="section-heading">
+    <h2>💻 MASVS-CODE — Code Quality</h2>
+    <span class="section-tag">CODE</span>
+    <span class="count-badge">5 tests</span>
+  </div>
+  <div class="card-grid" id="code-cards">
+
+    <div class="card" data-tags="sql injection sqli rawquery execsql query string concatenation format">
+      <div class="card-header">
+        <span class="card-id">CODE-01</span>
+        <span class="card-title">SQL Injection</span>
+        <span class="card-type"><span class="type-pill type-both">BOTH</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">If user-supplied input is directly concatenated into SQL queries, an attacker can inject SQL commands to dump, modify, or delete data from the database.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in JADX</div>
+          <div class="kw-list">
+            <span class="kw kw-red">rawQuery</span>
+            <span class="kw kw-red">execSQL</span>
+            <span class="kw kw-red">"SELECT * FROM" +</span>
+            <span class="kw kw-red">"WHERE " +</span>
+            <span class="kw kw-green">selectionArgs</span>
+            <span class="kw kw-green">?</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>rawQuery("SELECT * FROM users WHERE name='" + input + "'")</code></td><td class="v-found">🔴 REPORT</td><td>Classic SQL injection via string concat</td></tr>
+          <tr><td><code>rawQuery("SELECT * FROM users WHERE id=?", new String[]{id})</code></td><td class="v-safe">🟢 SAFE</td><td>Parameterized query — injection prevented</td></tr>
+          <tr><td>Room database with <code>@Query</code> annotations</td><td class="v-ctx">🟡 CONTEXT</td><td>Usually safe; verify no raw concatenation in query</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="runtime exec processbuilder command injection shell bash sh os">
+      <div class="card-header">
+        <span class="card-id">CODE-02</span>
+        <span class="card-title">Command Injection / Runtime Exec</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">If user input is passed to <code>Runtime.exec()</code> or <code>ProcessBuilder</code> without sanitization, an attacker can inject shell commands to execute arbitrary code on the device.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in JADX</div>
+          <div class="kw-list">
+            <span class="kw kw-red">Runtime.getRuntime().exec</span>
+            <span class="kw kw-red">ProcessBuilder</span>
+            <span class="kw kw-red">/bin/sh</span>
+            <span class="kw kw-red">sh -c</span>
+            <span class="kw kw-yellow">exec(</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>Runtime.exec("ping " + userInput)</code></td><td class="v-found">🔴 REPORT</td><td>Command injection — user controls shell command</td></tr>
+          <tr><td><code>ProcessBuilder(new String[]{"ping", host})</code></td><td class="v-safe">🟢 SAFE</td><td>Array form prevents shell injection</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="xss cross site scripting webview loaddata loadurl javascript html inject sanitize">
+      <div class="card-header">
+        <span class="card-id">CODE-03</span>
+        <span class="card-title">Cross-Site Scripting (XSS) in WebView</span>
+        <span class="card-type"><span class="type-pill type-both">BOTH</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">If user-controlled content or URL parameters are rendered in a WebView without sanitization, and JS is enabled, an attacker can inject malicious scripts to steal data or call native code.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in JADX</div>
+          <div class="kw-list">
+            <span class="kw kw-red">loadData</span>
+            <span class="kw kw-red">loadUrl</span>
+            <span class="kw kw-red">evaluateJavascript</span>
+            <span class="kw kw-yellow">setJavaScriptEnabled(true)</span>
+            <span class="kw kw-yellow">addJavascriptInterface</span>
+            <span class="kw kw-green">Html.escapeHtml</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>webview.loadUrl(userInput)</code> with JS enabled</td><td class="v-found">🔴 REPORT</td><td>User controls URL + JS runs = XSS</td></tr>
+          <tr><td><code>loadData("&lt;b&gt;" + userInput + "&lt;/b&gt;")</code> without escaping</td><td class="v-found">🔴 REPORT</td><td>HTML injection via unsanitized data</td></tr>
+          <tr><td>Content from trusted domain only, no user input in URL</td><td class="v-safe">🟢 SAFE</td><td>No attacker-controlled content rendered</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="reflect class forname invoke method object serialization deserialization intent parcelable">
+      <div class="card-header">
+        <span class="card-id">CODE-04</span>
+        <span class="card-title">Unsafe Deserialization</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">Deserializing untrusted data without type validation can lead to object injection attacks, RCE, or privilege escalation. Watch for Java serialization or custom parsers on externally-received data.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in JADX</div>
+          <div class="kw-list">
+            <span class="kw kw-red">ObjectInputStream</span>
+            <span class="kw kw-red">readObject()</span>
+            <span class="kw kw-red">Serializable</span>
+            <span class="kw kw-yellow">Parcelable</span>
+            <span class="kw kw-yellow">fromJson</span>
+            <span class="kw kw-yellow">Gson</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>ObjectInputStream.readObject()</code> on network data</td><td class="v-found">🔴 REPORT</td><td>Unsafe Java deserialization, RCE risk</td></tr>
+          <tr><td>JSON parsed from server response via Gson</td><td class="v-ctx">🟡 CONTEXT</td><td>Usually safe; check for type confusion issues</td></tr>
+          <tr><td>Parcelable within same app via Intent</td><td class="v-safe">🟢 SAFE</td><td>Internal use, attacker can't supply Parcel</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="stacktrace exception error message stack trace crash report verbose debug build type">
+      <div class="card-header">
+        <span class="card-id">CODE-05</span>
+        <span class="card-title">Verbose Error Messages / Stack Traces</span>
+        <span class="card-type"><span class="type-pill type-both">BOTH</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">Stack traces and detailed error messages leaked to the UI or logs reveal internal class names, file paths, and library versions — valuable info for an attacker to craft targeted exploits.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in JADX</div>
+          <div class="kw-list">
+            <span class="kw kw-red">e.printStackTrace()</span>
+            <span class="kw kw-red">getMessage()</span>
+            <span class="kw kw-yellow">catch (Exception e)</span>
+            <span class="kw kw-yellow">Toast.makeText.*exception</span>
+            <span class="kw kw-green">Generic error message shown to user</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>Stack trace shown in UI Toast/Dialog</td><td class="v-found">🔴 REPORT</td><td>Internal info exposed to user/attacker</td></tr>
+          <tr><td><code>e.getMessage()</code> shown in error dialog</td><td class="v-ctx">🟡 CONTEXT</td><td>Check if message reveals sensitive info</td></tr>
+          <tr><td>Generic "An error occurred" message</td><td class="v-safe">🟢 SAFE</td><td>No internal info leaked</td></tr>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /code-cards -->
+
+  <!-- ══ RESILIENCE ══ -->
+  <div class="section-heading">
+    <h2>🛡️ MASVS-RESILIENCE — Anti-Tampering &amp; Reverse Engineering</h2>
+    <span class="section-tag">RESILIENCE</span>
+    <span class="count-badge">4 tests</span>
+  </div>
+  <div class="card-grid" id="resilience-cards">
+
+    <div class="card" data-tags="root detection su binary superuser rootbeer rootmanager isrooted build.tags test-keys">
+      <div class="card-header">
+        <span class="card-id">RES-01</span>
+        <span class="card-title">Root Detection</span>
+        <span class="card-type"><span class="type-pill type-both">BOTH</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">Apps handling sensitive data should detect rooted devices and warn/block. On rooted devices, file-based protections, TLS, and app sandboxing can be bypassed. Check if detection is implemented AND robust.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in JADX</div>
+          <div class="kw-list">
+            <span class="kw kw-yellow">RootBeer</span>
+            <span class="kw kw-yellow">isRooted</span>
+            <span class="kw kw-yellow">Build.TAGS</span>
+            <span class="kw kw-yellow">test-keys</span>
+            <span class="kw kw-yellow">/su</span>
+            <span class="kw kw-yellow">SuperUser.apk</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>No root detection at all (high-security app)</td><td class="v-ctx">🟡 CONTEXT</td><td>L2/R requirement — missing for sensitive apps</td></tr>
+          <tr><td>Root check only via <code>Build.TAGS</code></td><td class="v-ctx">🟡 CONTEXT</td><td>Weak — easily bypassed with Magisk</td></tr>
+          <tr><td>Multiple root checks (RootBeer + native + SafetyNet)</td><td class="v-safe">🟢 SAFE</td><td>Layered detection, harder to bypass</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="obfuscation proguard r8 string encryption class name reflections decompile jadx readable">
+      <div class="card-header">
+        <span class="card-id">RES-02</span>
+        <span class="card-title">Code Obfuscation (ProGuard / R8)</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">Without obfuscation, JADX shows readable class/method names, making reverse engineering trivial. ProGuard or R8 renames classes to random names. Check if the app is obfuscated when you open it in JADX.</p>
+        <div class="kw-section">
+          <div class="kw-label">Visual check in JADX</div>
+          <div class="kw-list">
+            <span class="kw kw-green">a.b.c.d class names</span>
+            <span class="kw kw-red">com.example.UserManager</span>
+            <span class="kw kw-red">Full class names visible</span>
+            <span class="kw kw-yellow">minifyEnabled</span>
+            <span class="kw kw-yellow">proguard-rules.pro</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>Clear class names like <code>LoginActivity</code>, <code>PasswordValidator</code></td><td class="v-ctx">🟡 CONTEXT</td><td>No obfuscation — easier to reverse engineer</td></tr>
+          <tr><td>Classes named <code>a</code>, <code>b</code>, <code>c</code> with no meaning</td><td class="v-safe">🟢 SAFE</td><td>ProGuard/R8 obfuscation applied</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="debuggable android:debuggable true manifest debug flag adb attach">
+      <div class="card-header">
+        <span class="card-id">RES-03</span>
+        <span class="card-title">Debuggable Flag in Release Build</span>
+        <span class="card-type"><span class="type-pill type-static">STATIC</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">If <code>android:debuggable="true"</code> is set in the release APK, anyone can attach a debugger via ADB to step through code, inspect memory, and extract secrets at runtime.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in AndroidManifest.xml</div>
+          <div class="kw-list">
+            <span class="kw kw-red">android:debuggable="true"</span>
+            <span class="kw kw-green">android:debuggable="false"</span>
+            <span class="kw kw-green">No debuggable attribute</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td><code>android:debuggable="true"</code> in release APK</td><td class="v-found">🔴 REPORT</td><td>Allows ADB debugger attach — full inspection</td></tr>
+          <tr><td><code>android:debuggable="false"</code> or absent</td><td class="v-safe">🟢 SAFE</td><td>Correct for release builds</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tags="safetynet attestation integrity check tamper play integrity api application signature">
+      <div class="card-header">
+        <span class="card-id">RES-04</span>
+        <span class="card-title">App Integrity / Signature Check</span>
+        <span class="card-type"><span class="type-pill type-both">BOTH</span></span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">Apps should verify their own signature to detect repackaging (attacker adds malware, re-signs, redistributes). SafetyNet/Play Integrity API provides server-side attestation.</p>
+        <div class="kw-section">
+          <div class="kw-label">Search in JADX</div>
+          <div class="kw-list">
+            <span class="kw kw-yellow">SafetyNet</span>
+            <span class="kw kw-yellow">IntegrityManager</span>
+            <span class="kw kw-yellow">getPackageInfo</span>
+            <span class="kw kw-yellow">signatures</span>
+            <span class="kw kw-yellow">GET_SIGNATURES</span>
+          </div>
+        </div>
+        <table class="verdict-table">
+          <tr><th>You See</th><th>Verdict</th><th>Why</th></tr>
+          <tr><td>No signature/integrity check (banking/payment app)</td><td class="v-ctx">🟡 CONTEXT</td><td>R requirement — report for high-risk apps</td></tr>
+          <tr><td>SafetyNet / Play Integrity API integrated</td><td class="v-safe">🟢 SAFE</td><td>Server-side attestation in place</td></tr>
+          <tr><td>Self-check on APK signature at startup</td><td class="v-ctx">🟡 CONTEXT</td><td>Client-side only — can be bypassed but better than nothing</td></tr>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /resilience-cards -->
+
+</div><!-- /container -->
+</div><!-- /tab-static -->
+
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  DYNAMIC ANALYSIS TAB                                  -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="tab-panel" id="tab-dynamic">
+<div class="container">
+
+  <div class="intro-card">
+    <h3>⚡ Dynamic Analysis Overview</h3>
+    <p>Dynamic analysis means testing the app <strong>while it's running</strong>. You observe real network traffic, runtime memory, and live behavior — things invisible in static code. You'll need: a rooted Android device or emulator, Burp Suite for HTTP/S interception, and Frida for hooking runtime functions.</p>
+  </div>
+
+  <div class="dyn-card">
+    <div class="dyn-card-header">
+      <h3>🧠 Key Concepts, Explained Simply (read this before DYN-01)</h3>
+    </div>
+    <div class="dyn-card-body">
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">If you're new to mobile pentesting, the cards below throw around a lot of tool names. Here's what each one actually is and why you need it, in plain English, before you touch a single command.</p>
+      <table class="verdict-table">
+        <tr><th>Term</th><th>What it actually means</th></tr>
+        <tr><td><strong>Root / Rooted device</strong></td><td>Normally, Android locks you (and apps) out of the deepest parts of the phone's file system — you can't see other apps' private folders, you can't install a fake "trusted" certificate the OS fully believes, etc. "Rooting" a device means you've unlocked that full admin-level access (like <code>sudo</code> on Linux, or Administrator on Windows). Without root, most of this cheat sheet's dynamic steps don't work at all.</td></tr>
+        <tr><td><strong>Magisk</strong></td><td>The most popular tool to root an Android device (real phone or emulator) while keeping it "systemless" — meaning it doesn't permanently rewrite the OS partition, so it's easier to hide and reverse. You install the Magisk app, flash it, and it gives you an <code>su</code> ("switch user" / superuser) command other tools can use to get root access.</td></tr>
+        <tr><td><strong>Burp Suite</strong></td><td>A proxy tool that sits between the app and the internet. All the app's network traffic passes through your laptop first, so you can read (and even edit) every request/response, including ones that are supposed to be encrypted (HTTPS). This is how you "see" what data the app is really sending.</td></tr>
+        <tr><td><strong>Frida</strong></td><td>A tool that lets you inject your own JavaScript code <em>into the app's running process</em> and rewrite what its functions do, while it's running — without changing the APK file on disk. E.g. you can tell a function that normally returns "true, this device is rooted" to instead always return "false." This is called <strong>hooking</strong>.</td></tr>
+        <tr><td><strong>frida-server</strong></td><td>A small program you push onto the rooted phone that Frida (running on your laptop) talks to over USB/network. Think of it as the "listening agent" on the phone side that lets your laptop's Frida tool reach into apps on that phone.</td></tr>
+        <tr><td><strong>Objection</strong></td><td>A friendlier wrapper around Frida. Instead of writing your own JavaScript for common tasks (bypass pinning, bypass root check, dump storage), Objection gives you ready-made one-line commands like <code>android sslpinning disable</code>. Start with Objection; only write raw Frida scripts when Objection's built-in commands don't work.</td></tr>
+        <tr><td><strong>Hooking</strong></td><td>The general technique Frida/Objection use: intercepting a function call while the app runs and changing its behavior (its input, its output, or skipping it entirely) — without recompiling the app.</td></tr>
+        <tr><td><strong>Certificate / SSL Pinning</strong></td><td>A security feature where the app doesn't just trust "any valid HTTPS certificate" — it hardcodes ("pins") exactly which certificate or public key it expects from its own server. This stops Burp's MITM trick from working normally, because Burp's certificate isn't the one the app is pinned to, even if your phone trusts Burp's cert as a root CA.</td></tr>
+        <tr><td><strong>TrustManager</strong></td><td>The piece of Android/Java code responsible for deciding "do I trust this HTTPS certificate or not." Pinning and custom trust logic usually live inside a class that implements this. When you "bypass pinning," you're really hooking this class's decision function and forcing it to always say "yes, trust it."</td></tr>
+        <tr><td><strong>JNI / Native code / <code>.so</code> files</strong></td><td>Android apps are mostly Java/Kotlin, but can also include C/C++ code compiled into <code>.so</code> library files for speed or to hide logic from JADX (JADX can't easily decompile native code). JNI (Java Native Interface) is the bridge that lets Java call into that native code. When a root/pinning check is written in native code instead of Java, your Frida hook has to target the native function directly (harder, usually needs Ghidra/IDA to find the right function first).</td></tr>
+        <tr><td><strong>RASP</strong></td><td>"Runtime Application Self-Protection" — a paid, professional-grade security SDK vendors bundle into an app that does root/Frida/debugger detection far more aggressively and defensively than anything a typical in-house dev team writes themselves. Think of normal root detection as a simple lock, and RASP as a lock plus an alarm system plus cameras.</td></tr>
+        <tr><td><strong>Zygisk / Shamiko / DenyList</strong></td><td>Magisk features/modules that hide the fact a device is rooted from specific apps you choose — so the app's root check genuinely can't see Magisk even existing, instead of you having to defeat the check in the app's own code.</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="dyn-card">
+    <div class="dyn-card-header">
+      <span class="type-pill type-dynamic">DYNAMIC</span>
+      <h3>DYN-01 · HTTPS Traffic Interception (MITM)</h3>
+      <span class="tool-chip">Burp Suite</span>
+    </div>
+    <div class="dyn-card-body">
+      <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">Goal: See if all network traffic is HTTPS, and if Burp can intercept it (meaning SSL validation may be broken).</p>
+      <ul class="step-list">
+        <li><span class="step-num">1</span> Install Burp CA cert on device → Settings → Security → Install Certificate</li>
+        <li><span class="step-num">2</span> Set device proxy to your Burp IP:8080</li>
+        <li><span class="step-num">3</span> Open the app and use all features</li>
+        <li><span class="step-num">4</span> Check Burp Proxy → HTTP History</li>
+      </ul>
+      <div class="cmd-block"><span class="cmd-comment"># Install Burp CA (Android 7+)</span><br>
+adb push burp_cert.der /sdcard/<br>
+<span class="cmd-comment"># Then install via Settings > Security > Install Certificate</span></div>
+      <table class="verdict-table">
+        <tr><th>You See in Burp</th><th>Verdict</th><th>Action</th></tr>
+        <tr><td>HTTP (not HTTPS) requests</td><td class="v-found">🔴 REPORT</td><td>Cleartext traffic — STOR/NET finding</td></tr>
+        <tr><td>HTTPS intercepted, can read plaintext</td><td class="v-found">🔴 REPORT</td><td>SSL validation broken or pinning absent</td></tr>
+        <tr><td>SSL error / connection fails in Burp</td><td class="v-safe">🟢 SAFE</td><td>Certificate pinning working correctly</td></tr>
+        <tr><td>All HTTPS, Burp shows tunnel only</td><td class="v-safe">🟢 SAFE</td><td>Proper SSL validation in place</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="dyn-card">
+    <div class="dyn-card-header">
+      <span class="type-pill type-dynamic">DYNAMIC</span>
+      <h3>DYN-02 · Bypass Certificate Pinning — Full Step-by-Step (All Methods)</h3>
+      <span class="tool-chip">Frida</span><span class="tool-chip" style="margin-left:6px">Objection</span><span class="tool-chip" style="margin-left:6px">APK Patch</span>
+    </div>
+    <div class="dyn-card-body">
+      <p style="font-size:12px; color:var(--muted); margin-bottom:12px;"><strong>When do you need this card?</strong> You just did DYN-01 — installed Burp's cert and pointed the phone's proxy at your laptop. If you saw plaintext requests there, you're already done — report cleartext/missing pinning. But if the app instead showed an error (connection failed, blank screen, "no internet") <em>only when the proxy was on</em>, that's pinning: the app is saying "I don't recognize this certificate as MY server's, even though my phone trusts it, so I refuse." We are not breaking HTTPS encryption — we're convincing the app to skip its extra "is this really my server" check.</p>
+
+      <div style="background:var(--yellow-dim); border:1px solid var(--yellow); border-radius:6px; padding:10px 14px; margin-bottom:14px; font-size:12px; color:#c8a850;">
+        <strong>💡 Work top to bottom.</strong> Method 1 takes 2 minutes and fixes most apps. Only move to the next Method if the previous one genuinely didn't work.
+      </div>
+
+      <div class="kw-label" style="margin-bottom:6px;">Step 0 — One-time setup (do this once per phone/emulator, not per app)</div>
+      <ul class="step-list">
+        <li><span class="step-num">1</span> <strong>Get a rooted device.</strong> Real phone rooted with Magisk, or an Android Studio emulator using a "Google APIs" system image (not "Google Play" — that one can't be rooted easily). New to this? Start with an emulator — free, and you can't break it.</li>
+        <li><span class="step-num">2</span> <strong>Confirm DYN-01's Burp cert step worked</strong> — open the phone's browser with the proxy on and visit any HTTPS site. If that fails, fix it first; pinning bypass is pointless if the CA isn't trusted at all.</li>
+        <li><span class="step-num">3</span> <strong>Install Frida on your laptop</strong> (the client side that will send bypass scripts to the phone):
+          <div class="cmd-block" style="margin-top:6px;">pip install frida-tools</div>
+        </li>
+        <li><span class="step-num">4</span> <strong>Check the version</strong> — you need the exact same version on the phone side:
+          <div class="cmd-block" style="margin-top:6px;">frida --version<br><span class="cmd-comment"># example output: 16.1.4 — remember this number</span></div>
+        </li>
+        <li><span class="step-num">5</span> <strong>Install Objection</strong> — the beginner-friendly command layer on top of Frida:
+          <div class="cmd-block" style="margin-top:6px;">pip install objection</div>
+        </li>
+      </ul>
+
+      <div class="kw-label" style="margin-bottom:6px; margin-top:16px;">Step 1 — Put frida-server ONTO the phone (this is what confuses most beginners)</div>
+      <p style="font-size:12px;color:var(--muted);">Frida on your laptop can't talk to a phone unless a matching program is listening on the phone itself. That's <code>frida-server</code> — a different file from the <code>frida</code> command you just installed with pip. You download it once:</p>
+      <ul class="step-list">
+        <li><span class="step-num">1</span> Open <code>github.com/frida/frida/releases</code> in a browser</li>
+        <li><span class="step-num">2</span> Find the release matching your version from Step 0.4 (e.g. "16.1.4")</li>
+        <li><span class="step-num">3</span> Download the file named like <code>frida-server-16.1.4-android-arm64.xz</code> — check your phone/emulator's CPU type first: <code>adb shell getprop ro.product.cpu.abi</code> (usually <code>arm64-v8a</code> → grab the <code>arm64</code> file; many emulators are <code>x86_64</code> → grab that one instead)</li>
+        <li><span class="step-num">4</span> Unzip the <code>.xz</code> file (7-Zip on Windows, or <code>unxz frida-server-16.1.4-android-arm64.xz</code> on Mac/Linux). You'll get a file with no extension — rename it to just <code>frida-server</code></li>
+      </ul>
+      <div class="cmd-block">
+<span class="cmd-comment"># Copy the file onto the phone, into a temp folder every app can execute from</span><br>
+adb push frida-server /data/local/tmp/<br>
+<span class="cmd-comment"># Make it executable (like chmod +x on Linux) — without this it won't run</span><br>
+adb shell "chmod 755 /data/local/tmp/frida-server"<br>
+<span class="cmd-comment"># Run it AS ROOT ("su -c") in the background (the trailing "&")</span><br>
+adb shell su -c "/data/local/tmp/frida-server &amp;"<br>
+<span class="cmd-comment"># Confirm it worked — should print a list of running processes on the phone.</span><br>
+<span class="cmd-comment"># If you get an error instead, frida-server isn't running — redo the steps above.</span><br>
+frida-ps -U
+      </div>
+      <p style="font-size:12px;color:var(--muted);">Leave this running in the background — every command below needs it. If the phone reboots, re-run the <code>adb shell su -c</code> line again.</p>
+
+      <div class="kw-label" style="margin-bottom:6px; margin-top:16px;">Method 1 — Objection's built-in bypass (always try this first)</div>
+      <p style="font-size:12px;color:var(--muted);">One command tells Objection "attach to this app and automatically patch every common pinning technique you know about."</p>
+      <div class="cmd-block">
+<span class="cmd-comment"># Replace com.example.app with the real package name — find it with: adb shell pm list packages | grep <nameguess></span><br>
+objection -g <span class="cmd-key">com.example.app</span> explore<br>
+<span class="cmd-comment"># You're now inside Objection's own shell. Type this next:</span><br>
+android sslpinning disable<br><br>
+<span class="cmd-comment"># Leave this running. Go back to Burp + the phone and use the app normally.</span>
+      </div>
+      <p style="font-size:12px;color:var(--muted);"><strong>How do you know it worked?</strong> Check Burp's "HTTP history" tab after using the app again. Full requests/responses now showing = it worked, skip to the verdict table. Same error as DYN-01 = move to Method 2.</p>
+
+      <div class="kw-label" style="margin-bottom:6px; margin-top:16px;">Method 2 — A more aggressive public Frida script (covers more variants than Objection's default)</div>
+      <p style="font-size:12px;color:var(--muted);">Community-written scripts loaded straight from Frida's public "CodeShare" library — no code to write, just run the command.</p>
+      <div class="cmd-block">
+<span class="cmd-comment"># "-f" launches the app fresh; "--no-pause" means start immediately, don't wait</span><br>
+frida -U -f <span class="cmd-key">com.example.app</span> --no-pause --codeshare akabe1/frida-multiple-unpinning<br><br>
+<span class="cmd-comment"># Didn't work? Try this alternative — hooks a slightly different set of libraries</span><br>
+frida -U -f <span class="cmd-key">com.example.app</span> --codeshare pcipolloni/universal-android-ssl-pinning-bypass-with-frida
+      </div>
+      <p style="font-size:12px;color:var(--muted);">Check Burp again. Works now = stop here. Still blocked = the app has non-standard pinning code, go to Method 3.</p>
+
+      <div class="kw-label" style="margin-bottom:6px; margin-top:16px;">Method 3 — Write your own targeted Frida hook (only if Methods 1 & 2 both failed)</div>
+      <p style="font-size:12px;color:var(--muted);">This means the app has custom pinning code, not a standard library. Go back to JADX (the Certificate Pinning card in Static Analysis), find the actual class name doing the check, then target exactly that. Don't worry about reading every line of JavaScript — the pattern is always: "find this class, find this function, make it do nothing / always say yes."</p>
+      <div class="cmd-block">
+<span class="cmd-comment"># --- (a) If JADX shows a custom class implementing X509TrustManager ---</span><br>
+<span class="cmd-comment"># checkServerTrusted() is what Android calls to ask "is this cert OK?" — making it do nothing means no exception is thrown, which Java treats as "trusted"</span><br>
+Java.perform(function () {<br>
+&nbsp;&nbsp;var TrustManager = Java.use('com.example.app.net.CustomTrustManager'); <span class="cmd-comment">// ← put the real class name you found in JADX here</span><br>
+&nbsp;&nbsp;TrustManager.checkServerTrusted.implementation = function (chain, authType) { /* no-op: accept all */ };<br>
+});<br><br>
+<span class="cmd-comment"># --- (b) If JADX shows the OkHttp networking library's CertificatePinner class ---</span><br>
+<span class="cmd-comment"># check() is OkHttp's pin-matching function — returning immediately skips the actual comparison</span><br>
+Java.perform(function () {<br>
+&nbsp;&nbsp;var Pinner = Java.use('okhttp3.CertificatePinner');<br>
+&nbsp;&nbsp;Pinner.check.overload('java.lang.String', 'java.util.List').implementation = function (host, certs) { return; };<br>
+});<br><br>
+<span class="cmd-comment"># --- (c) If instead JADX shows network_security_config.xml with a &lt;pin-set&gt; block, Frida</span><br>
+<span class="cmd-comment"># can't patch that at runtime (the OS reads it before your script runs) — skip to Method 4 ---</span>
+      </div>
+      <p style="font-size:12px;color:var(--muted);">Copy whichever block applies into a plain text file named <code>bypass.js</code>, then run:</p>
+      <div class="cmd-block">frida -U -f com.example.app -l bypass.js --no-pause</div>
+
+      <div class="kw-label" style="margin-bottom:6px; margin-top:16px;">Method 4 — Edit and rebuild the APK itself (only for Network Security Config pinning, or if Frida can't attach at all)</div>
+      <p style="font-size:12px;color:var(--muted);">Some apps declare pins in a plain XML file instead of code, so there's no running function to hook. Instead we physically edit the APK's files and reinstall it. Slower, but always works for this case.</p>
+      <ul class="step-list">
+        <li><span class="step-num">1</span> Unpack the APK into editable files: <code>apktool d app.apk -o app_out</code></li>
+        <li><span class="step-num">2</span> Open <code>app_out/res/xml/network_security_config.xml</code> in any text editor — delete the whole <code>&lt;pin-set&gt;...&lt;/pin-set&gt;</code> block (this is the literal list of allowed certificate fingerprints — deleting it restores trust in the normal Android CA store, including Burp's cert)</li>
+        <li><span class="step-num">3</span> While there, also set <code>android:debuggable="true"</code> on the <code>&lt;application&gt;</code> tag in <code>AndroidManifest.xml</code> — this makes Frida attach more reliably afterward</li>
+        <li><span class="step-num">4</span> Pack it back into an APK: <code>apktool b app_out -o app_patched.apk</code></li>
+        <li><span class="step-num">5</span> Every APK needs a signature to install — sign with a throwaway debug key: <code>apksigner sign --ks debug.keystore app_patched.apk</code> (Android Studio generates a debug.keystore automatically, or make one with <code>keytool</code>)</li>
+        <li><span class="step-num">6</span> Remove the original app and install your edited one: <code>adb uninstall com.example.app</code> then <code>adb install app_patched.apk</code></li>
+      </ul>
+
+      <div class="kw-label" style="margin-bottom:6px; margin-top:16px;">Method 5 — If the app crashes or refuses to launch the moment Frida/root is involved</div>
+      <p style="font-size:12px;color:var(--muted);">Pinning isn't your actual blocker anymore — something is detecting root/Frida and killing the app before your pinning script even runs. Go do the Root Detection Bypass card (DYN-08) below first, get the app running normally with Frida attached, THEN come back and retry Method 1–4 here.</p>
+
+      <table class="verdict-table">
+        <tr><th>Result</th><th>Verdict</th><th>Note</th></tr>
+        <tr><td>Method 1 (Objection) alone bypasses pinning</td><td class="v-ctx">🟡 CONTEXT</td><td>Pinning exists but trivially bypassable — report as weak resilience</td></tr>
+        <tr><td>Needed Method 3/4 (custom code or repack) to bypass</td><td class="v-ctx">🟡 CONTEXT</td><td>Better resilience, but still bypassable — still report, lower severity</td></tr>
+        <tr><td>App crashes or blocks network even after all methods</td><td class="v-safe">🟢 SAFE</td><td>Robust pinning + anti-tamper, note as a strength</td></tr>
+        <tr><td>No pinning was present in DYN-01 to begin with</td><td class="v-found">🔴 REPORT</td><td>Missing pinning entirely for an L2/sensitive app — this card isn't needed in that case</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="dyn-card">
+    <div class="dyn-card-header">
+      <span class="type-pill type-dynamic">DYNAMIC</span>
+      <h3>DYN-03 · Sensitive Data in Device Storage at Runtime</h3>
+      <span class="tool-chip">ADB Shell</span>
+    </div>
+    <div class="dyn-card-body">
+      <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">After logging in / using the app, dump the app's data directory and look for sensitive data in files, databases, and shared preferences.</p>
+      <div class="cmd-block">
+<span class="cmd-comment"># Pull entire app data (requires backup flag or root)</span><br>
+adb backup -f backup.ab -noapk <span class="cmd-key">com.example.app</span><br><br>
+<span class="cmd-comment"># With root — directly list app data</span><br>
+adb shell "run-as <span class="cmd-key">com.example.app</span> ls /data/data/com.example.app/"<br>
+adb shell "run-as <span class="cmd-key">com.example.app</span> cat /data/data/com.example.app/shared_prefs/*.xml"<br>
+adb shell "run-as <span class="cmd-key">com.example.app</span> ls /data/data/com.example.app/databases/"<br><br>
+<span class="cmd-comment"># Pull and inspect SQLite DB</span><br>
+adb pull /data/data/<span class="cmd-key">com.example.app</span>/databases/app.db .<br>
+sqlite3 app.db ".tables"<br>
+sqlite3 app.db "SELECT * FROM users;"
+      </div>
+      <table class="verdict-table">
+        <tr><th>You Find</th><th>Verdict</th><th>Note</th></tr>
+        <tr><td>Password/token in SharedPrefs XML in plaintext</td><td class="v-found">🔴 REPORT</td><td>STOR-01 confirmed at runtime</td></tr>
+        <tr><td>Sensitive columns readable in SQLite DB</td><td class="v-found">🔴 REPORT</td><td>STOR-02 confirmed at runtime</td></tr>
+        <tr><td>Only encrypted/hashed values in storage</td><td class="v-safe">🟢 SAFE</td><td>Data protected at rest</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="dyn-card">
+    <div class="dyn-card-header">
+      <span class="type-pill type-dynamic">DYNAMIC</span>
+      <h3>DYN-04 · Runtime Logcat Analysis</h3>
+      <span class="tool-chip">ADB Logcat</span>
+    </div>
+    <div class="dyn-card-body">
+      <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">Watch live log output while using the app. Sensitive data printed to logs is readable by any app with READ_LOGS or by anyone with ADB access.</p>
+      <div class="cmd-block">
+<span class="cmd-comment"># Capture all logs while using app</span><br>
+adb logcat -v time &gt; logcat_output.txt<br><br>
+<span class="cmd-comment"># Filter for just this app's logs</span><br>
+adb logcat --pid=$(adb shell pidof <span class="cmd-key">com.example.app</span>)<br><br>
+<span class="cmd-comment"># Look for keywords in log output</span><br>
+adb logcat | grep -iE "password|token|key|secret|auth|credit|ssn|dob"
+      </div>
+      <table class="verdict-table">
+        <tr><th>You Find in Logs</th><th>Verdict</th><th>Note</th></tr>
+        <tr><td>Password, token, or PII in log lines</td><td class="v-found">🔴 REPORT</td><td>STOR-03 confirmed — data in logs</td></tr>
+        <tr><td>API response with user data printed</td><td class="v-found">🔴 REPORT</td><td>Server response containing PII logged</td></tr>
+        <tr><td>Only debug messages, no sensitive values</td><td class="v-safe">🟢 SAFE</td><td>Logging is safe</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="dyn-card">
+    <div class="dyn-card-header">
+      <span class="type-pill type="dynamic">DYNAMIC</span>
+      <h3>DYN-05 · Biometric Auth Bypass</h3>
+      <span class="tool-chip">Frida</span><span class="tool-chip" style="margin-left:6px">Objection</span>
+    </div>
+    <div class="dyn-card-body">
+      <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">If biometric auth just sets a boolean flag (instead of unlocking a crypto key), you can hook the success callback and bypass it entirely.</p>
+      <div class="cmd-block">
+<span class="cmd-comment"># With Objection, try biometric bypass</span><br>
+objection -g <span class="cmd-key">com.example.app</span> explore<br>
+android biometrics bypass<br><br>
+<span class="cmd-comment"># Manual Frida hook — hook onAuthenticationSucceeded</span><br>
+frida -U -f <span class="cmd-key">com.example.app</span> -l biometric_bypass.js
+      </div>
+      <table class="verdict-table">
+        <tr><th>Result</th><th>Verdict</th><th>Note</th></tr>
+        <tr><td>Bypass works — app grants access</td><td class="v-found">🔴 REPORT</td><td>Auth-01 — boolean flag, not crypto-bound</td></tr>
+        <tr><td>Bypass doesn't work — key unlock fails</td><td class="v-safe">🟢 SAFE</td><td>Crypto-bound biometric, properly implemented</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="dyn-card">
+    <div class="dyn-card-header">
+      <span class="type-pill type-dynamic">DYNAMIC</span>
+      <h3>DYN-06 · Testing Exported Components</h3>
+      <span class="tool-chip">ADB</span><span class="tool-chip" style="margin-left:6px">Drozer</span>
+    </div>
+    <div class="dyn-card-body">
+      <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">Directly invoke exported Activities, Services, and ContentProviders from outside the app to test unauthorized access.</p>
+      <div class="cmd-block">
+<span class="cmd-comment"># Launch an exported Activity directly</span><br>
+adb shell am start -n <span class="cmd-key">com.example.app</span>/<span class="cmd-key">.AdminActivity</span><br><br>
+<span class="cmd-comment"># Query a ContentProvider</span><br>
+adb shell content query --uri content://<span class="cmd-key">com.example.app</span>.provider/users<br><br>
+<span class="cmd-comment"># Drozer — enumerate attack surface</span><br>
+dz&gt; run app.package.attacksurface <span class="cmd-key">com.example.app</span><br>
+dz&gt; run app.activity.start --component <span class="cmd-key">com.example.app .AdminActivity</span><br>
+dz&gt; run app.provider.query content://<span class="cmd-key">com.example.app</span>.provider/users
+      </div>
+      <table class="verdict-table">
+        <tr><th>Result</th><th>Verdict</th><th>Note</th></tr>
+        <tr><td>Admin screen opens without auth</td><td class="v-found">🔴 REPORT</td><td>PLAT-01 — unauthorized access to exported component</td></tr>
+        <tr><td>ContentProvider returns user data without permission</td><td class="v-found">🔴 REPORT</td><td>PLAT-02 — unprotected provider</td></tr>
+        <tr><td>Access denied / SecurityException thrown</td><td class="v-safe">🟢 SAFE</td><td>Component properly protected</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="dyn-card">
+    <div class="dyn-card-header">
+      <span class="type-pill type-dynamic">DYNAMIC</span>
+      <h3>DYN-07 · Frida Runtime Hooking — Crypto &amp; Functions</h3>
+      <span class="tool-chip">Frida</span>
+    </div>
+    <div class="dyn-card-body">
+      <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">Hook crypto functions at runtime to capture keys, plaintexts, and secrets before/after encryption — even if the app encrypts data before storing it.</p>
+      <div class="cmd-block">
+<span class="cmd-comment"># Hook javax.crypto.Cipher to see all encrypt/decrypt calls</span><br>
+frida -U -f <span class="cmd-key">com.example.app</span> --codeshare fadeevab/frida-android-unpinning<br><br>
+<span class="cmd-comment"># Use Objection to watch method calls</span><br>
+objection -g <span class="cmd-key">com.example.app</span> explore<br>
+android hooking watch class javax.crypto.Cipher<br>
+android hooking watch class_method javax.crypto.SecretKeyFactory.generateSecret --dump-args --dump-return
+      </div>
+      <table class="verdict-table">
+        <tr><th>You Find</th><th>Verdict</th><th>Note</th></tr>
+        <tr><td>Hardcoded key appears as argument to SecretKeySpec</td><td class="v-found">🔴 REPORT</td><td>CRYP-02 — key extractable at runtime</td></tr>
+        <tr><td>Weak algorithm (DES/ECB) used at runtime</td><td class="v-found">🔴 REPORT</td><td>CRYP-01 confirmed dynamically</td></tr>
+        <tr><td>Key comes from Keystore, not readable</td><td class="v-safe">🟢 SAFE</td><td>Hardware-backed key, correct</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="dyn-card">
+    <div class="dyn-card-header">
+      <span class="type-pill type-dynamic">DYNAMIC</span>
+      <h3>DYN-08 · Bypass Root Detection — Full Step-by-Step (All Methods)</h3>
+      <span class="tool-chip">Magisk</span><span class="tool-chip" style="margin-left:6px">Frida</span><span class="tool-chip" style="margin-left:6px">Objection</span>
+    </div>
+    <div class="dyn-card-body">
+      <p style="font-size:12px; color:var(--muted); margin-bottom:12px;"><strong>When do you need this card?</strong> You rooted your phone/emulator so Frida and other tools can work (root is required for almost everything else in this Dynamic Analysis tab). But the moment you open the target app, it either shows a "this device is rooted, please use an unmodified device" warning, closes itself immediately, or just silently crashes. That's root detection working. You need to beat it before any pinning bypass, storage dump, or Frida hooking can even start — none of that works if the app won't stay open.</p>
+
+      <div style="background:var(--yellow-dim); border:1px solid var(--yellow); border-radius:6px; padding:10px 14px; margin-bottom:14px; font-size:12px; color:#c8a850;">
+        <strong>💡 Work top to bottom.</strong> Most apps only need Layer 1 (hiding root at the OS level) — you don't even need Frida for that layer. Only move to Layer 2/3 if the app still detects root after Layer 1.
+      </div>
+
+      <div class="kw-label" style="margin-bottom:6px;">Layer 1 — Hide root from the OS itself (Magisk DenyList / Zygisk / Shamiko)</div>
+      <p style="font-size:12px;color:var(--muted);">The idea: instead of tricking the app's code into thinking it's not rooted, we make the root itself invisible to that one app, at the operating-system level. The app genuinely can't see Magisk, the <code>su</code> command, or anything else — exactly as if the phone weren't rooted, from that app's point of view.</p>
+      <ul class="step-list">
+        <li><span class="step-num">1</span> <strong>Install Magisk and root through it</strong> — not any other rooting method. Magisk uses "systemless" root (it doesn't permanently modify the core Android system partition), which is exactly what the hiding tools below are built to work with. If you're not rooted yet, search "Magisk install guide" for your specific phone model — the steps differ per device and are beyond this cheat sheet.</li>
+        <li><span class="step-num">2</span> <strong>Open the Magisk app</strong> → go to <strong>Settings</strong> → turn on <strong>Zygisk</strong> → reboot the phone. Zygisk is the engine that lets Magisk modules (like Shamiko, next step) inject themselves cleanly into every app process at startup, which is what makes root-hiding possible.</li>
+        <li><span class="step-num">3</span> <strong>In Magisk app → DenyList</strong> — this is the list of apps Magisk should actively hide itself from. Tap the three-dot menu → "Show hidden items" (DenyList is collapsed by default) → find and tick your target app's package name (and also tick Google Play Services / Play Store, since many apps check those too for SafetyNet/Play Integrity signals)</li>
+        <li><span class="step-num">4</span> <strong>Install the Shamiko module</strong> — in Magisk app → Modules → tap the "+" / download icon → search for and install "Shamiko," then reboot. DenyList alone hides some things; Shamiko goes much further, hiding the <code>su</code> binary, the Magisk app itself, and even mount-point traces that advanced root-detection libraries look for.</li>
+        <li><span class="step-num">5</span> <strong>Reboot the phone, then open the target app again</strong> — this is the actual test. If the warning/crash is gone, Layer 1 alone was enough.</li>
+      </ul>
+      <p style="font-size:12px;color:var(--muted);">What this defeats: the app searching the filesystem for a <code>su</code> binary, checking if known root-manager apps (like <code>com.topjohnwu.magisk</code>) are installed, checking if <code>/system</code> is writable, and sometimes checking <code>Build.TAGS</code> for the value "test-keys" (a sign of a custom/non-official OS build).</p>
+
+      <div class="kw-label" style="margin-bottom:6px; margin-top:16px;">Layer 2 — Objection's built-in root-check bypass (if the app still detects root after Layer 1)</div>
+      <p style="font-size:12px;color:var(--muted);">If Layer 1 wasn't enough, the app is doing its OWN extra check in Java code (not just looking for visible root signs) — something a library like RootBeer does. Objection can patch many of these automatically, same idea as Method 1 in the pinning card.</p>
+      <div class="cmd-block">
+<span class="cmd-comment"># Needs frida-server running on the phone first — see DYN-02's Step 1 if you haven't set that up</span><br>
+objection -g <span class="cmd-key">com.example.app</span> explore<br>
+<span class="cmd-comment"># Inside the objection shell, type:</span><br>
+android root disable<br><br>
+<span class="cmd-comment"># Optional — shows you which specific checks objection recognizes/is patching, useful for your report:</span><br>
+android root simulate
+      </div>
+      <p style="font-size:12px;color:var(--muted);">Relaunch the app while this is running. Warning gone = done, go to the verdict table. Still blocked = Layer 3.</p>
+
+      <div class="kw-label" style="margin-bottom:6px; margin-top:16px;">Layer 3 — Write your own targeted Frida hook (when it's a custom check Layers 1-2 both miss)</div>
+      <p style="font-size:12px;color:var(--muted);">First go back to JADX static analysis (the Root Detection card) and search for how the check is written — is it using the well-known RootBeer library, a custom method name the developers wrote themselves, or compiled native (C/C++) code? That tells you which of the examples below to use. The pattern is the same every time: find the exact function that decides "rooted: yes/no," and force its answer to always be "no."</p>
+      <div class="cmd-block">
+<span class="cmd-comment"># --- (a) App uses the popular RootBeer library (JADX will show com.scottyab.rootbeer.*) ---</span><br>
+<span class="cmd-comment"># isRooted() is the function the app calls to get a yes/no — we force it to always say "no"</span><br>
+Java.perform(function () {<br>
+&nbsp;&nbsp;var RootBeer = Java.use('com.scottyab.rootbeer.RootBeer');<br>
+&nbsp;&nbsp;RootBeer.isRooted.implementation = function () { return false; };<br>
+});<br><br>
+<span class="cmd-comment"># --- (b) App has its own custom class/method (you'll see the real name in JADX, this is just an example) ---</span><br>
+Java.perform(function () {<br>
+&nbsp;&nbsp;var Check = Java.use('com.example.app.security.RootChecker'); <span class="cmd-comment">// ← put the real class name here</span><br>
+&nbsp;&nbsp;Check.isDeviceRooted.implementation = function () { return false; }; <span class="cmd-comment">// ← and the real method name here</span><br>
+});<br><br>
+<span class="cmd-comment"># --- (c) Check is written in native C/C++ code (a .so file) instead of Java — harder case ---</span><br>
+<span class="cmd-comment"># findExportByName looks up a function by name inside that native library; onLeave runs right after</span><br>
+<span class="cmd-comment"># the function finishes, letting us overwrite its return value before the app reads it</span><br>
+Interceptor.attach(Module.findExportByName("libnative-lib.so", "Java_com_example_app_RootCheck_isRooted"), {<br>
+&nbsp;&nbsp;onLeave: function (retval) { retval.replace(0); } <span class="cmd-comment">// 0 means false/not-rooted here</span><br>
+});<br><br>
+<span class="cmd-comment"># --- (d) Don't know exactly what check it is yet? Try a public multi-bypass script first — ---</span><br>
+<span class="cmd-comment"># it chains together hooks for many known root-detection patterns at once ---</span><br>
+frida -U -f <span class="cmd-key">com.example.app</span> --codeshare dzonerzy/fridantiroot
+      </div>
+      <p style="font-size:12px;color:var(--muted);"><strong>For (a) or (b):</strong> if you don't know the exact method name, in JADX use "Find Usage" on the class, or just read the surrounding code where the warning/crash happens — the function being called right before the app shows the warning is almost always your target. Save your chosen script as a plain text file named <code>antiroot.js</code>, then run: <code>frida -U -f com.example.app -l antiroot.js --no-pause</code></p>
+
+      <div class="kw-label" style="margin-bottom:6px; margin-top:16px;">Layer 4 — Server-side attestation (SafetyNet / Play Integrity) — the one case you genuinely can't always beat</div>
+      <p style="font-size:12px;color:var(--muted);">Some apps don't just check locally — they ask Google's servers "is this a genuine, unmodified device?" via the Play Integrity API. Google's server, not the app, decides the verdict and cryptographically signs its answer, so a Frida hook on your phone can't fake that signature — there's nothing local left to patch. There are Magisk modules (Universal SafetyNet Fix, Play Integrity Fix) that can sometimes get a hidden-root device to pass the <em>weaker, basic</em> integrity check, but a "hardware-backed strong integrity" result on a genuinely rooted real device generally cannot be forged. If you hit this wall, say so plainly in your report rather than claiming you achieved a full bypass when you didn't.</p>
+
+      <table class="verdict-table">
+        <tr><th>Result</th><th>Verdict</th><th>Note</th></tr>
+        <tr><td>Layer 1 (Magisk DenyList + Shamiko) alone was enough</td><td class="v-found">🔴 REPORT</td><td>Root detection trivially bypassed — weak/no resilience, cite MASTG-TEST-0028</td></tr>
+        <tr><td>Needed Layer 2/3 (Objection or custom Frida hook)</td><td class="v-ctx">🟡 CONTEXT</td><td>Better resilience than none, but still bypassable in a non-attested app</td></tr>
+        <tr><td>App only fails on server-side Play Integrity hardware attestation</td><td class="v-safe">🟢 SAFE</td><td>Cannot be bypassed client-side — note as a real strength</td></tr>
+        <tr><td>No root detection present at all (app runs normally, unmodified, on rooted device)</td><td class="v-found">🔴 REPORT</td><td>Missing control for an L2/sensitive app — see static Root Detection card</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="dyn-card">
+    <div class="dyn-card-header">
+      <span class="type-pill type-dynamic">DYNAMIC</span>
+      <h3>DYN-09 · RASP Detection &amp; Bypass — General Methodology</h3>
+      <span class="tool-chip">Frida</span><span class="tool-chip" style="margin-left:6px">JADX</span><span class="tool-chip" style="margin-left:6px">objection</span>
+    </div>
+    <div class="dyn-card-body">
+      <p style="font-size:12px; color:var(--muted); margin-bottom:12px;"><strong>What is RASP?</strong> Runtime Application Self-Protection is a commercial SDK baked into the app (Promon Shield, Appdome, Guardsquare DexGuard/AppSweep RASP, Approov, Protect AI's app shielding, Zimperium zDefend, and others) that goes beyond a single root/pinning/debugger check — it actively monitors the running process for Frida, Xposed, emulators, repackaging, and hooks, and reacts (crash, kill, silently corrupt data, or phone home). Each vendor is different and most internals aren't public, so this card is a <strong>general workflow</strong> to find and work around whichever one you meet, not a per-vendor guide. Expect this to take real iteration — RASP is specifically designed to make this hard.</p>
+
+      <div class="kw-label" style="margin-bottom:6px;">Step 1 — Confirm a RASP is present and identify the vendor (static, do this first)</div>
+      <ul class="step-list">
+        <li><span class="step-num">1</span> In JADX, search (Ctrl+Shift+F) for SDK fingerprints in package/class names and <code>strings</code> output: <code>promon</code>, <code>shield</code>, <code>appdome</code>, <code>approov</code>, <code>dexguard</code>, <code>zimperium</code>, <code>zdefend</code>, <code>protectai</code>, <code>freerasp</code>, <code>talsec</code></li>
+        <li><span class="step-num">2</span> Run <code>unzip -l app.apk | grep -i lib</code> — vendor RASP usually ships its own native <code>.so</code> (e.g. <code>libshield.so</code>, <code>libprotect.so</code>) separate from the app's own native code</li>
+        <li><span class="step-num">3</span> Check <code>AndroidManifest.xml</code> for vendor-specific <code>&lt;meta-data&gt;</code> keys or a build-time plugin signature (Appdome/Guardsquare often leave config metadata even after obfuscation)</li>
+        <li><span class="step-num">4</span> Symptom check if static ID is inconclusive: launch under <code>frida -U -f com.example.app</code> with no script — if the app crashes/exits <em>immediately</em> on Frida attach (before your script even runs), that's RASP-grade anti-instrumentation, not a simple Java-level root check</li>
+      </ul>
+
+      <div class="kw-label" style="margin-bottom:6px; margin-top:16px;">Step 2 — Work through bypass techniques in this order (cheapest first)</div>
+      <ul class="step-list">
+        <li><span class="step-num">1</span> <strong>Environment first:</strong> redo the Layer 1 Magisk/Shamiko hiding from the Root Detection card — a large share of RASP root/emulator checks are defeated the same way as basic root detection, since many RASP SDKs reuse the same OS-level signals</li>
+        <li><span class="step-num">2</span> <strong>Rename/relocate Frida:</strong> RASP commonly scans for the literal string <code>frida-server</code>, the default port <strong>27042</strong>, and the pipe name <code>linjector</code>. Rename the frida-server binary, and run it with a custom listen address: <code>./frida-server-renamed -l 0.0.0.0:9999</code>, then <code>frida -H 127.0.0.1:9999 -f com.example.app</code></li>
+        <li><span class="step-num">3</span> <strong>Use Frida Gadget instead of frida-server:</strong> inject the Gadget shared library directly into the repackaged APK (no separate server process to detect) — see <a href="https://frida.re/docs/gadget/" target="_blank">frida.re/docs/gadget</a>. Combine with apktool repack from the pinning card's Method 4</li>
+        <li><span class="step-num">4</span> <strong>Hide Frida's TCP/thread fingerprints:</strong> try a public anti-anti-Frida script before writing your own — e.g. <code>frida -U -f com.example.app --codeshare rbjoshi/frida-antidetection</code> — these patch <code>/proc/&lt;pid&gt;/maps</code> and thread-name scanning that RASP uses to spot the Frida agent in memory</li>
+        <li><span class="step-num">5</span> <strong>Patch the native detection function directly</strong> once you've located it (Step 1.2's native lib) — same pattern as the Root Detection card's native hook: <code>Interceptor.attach(Module.findExportByName("libshield.so", "&lt;detection_export&gt;"), { onLeave: r =&gt; r.replace(0) })</code>. Finding the right export usually needs a disassembler (Ghidra/IDA) pass over the native lib first since symbol names are often stripped</li>
+        <li><span class="step-num">6</span> <strong>If the RASP crashes the process on tamper detection rather than just returning a boolean:</strong> you can't just flip a return value — you need to locate and NOP/hook the specific exit()/abort() call or SIGKILL trigger itself, which is reverse-engineering territory beyond simple Frida scripting. At this point, static analysis depth (not dynamic scripting) is the bottleneck</li>
+      </ul>
+
+      <div class="cmd-block">
+<span class="cmd-comment"># Quick triage script — run before anything else, confirms what's blocking you</span><br>
+frida -U -f <span class="cmd-key">com.example.app</span> --no-pause -e "console.log('attach survived');"<br>
+<span class="cmd-comment"># If this alone crashes the app → RASP is detecting the Frida agent itself, not just root</span><br>
+<span class="cmd-comment"># If it survives but network/pinning checks still block you → RASP is likely only wrapping pinning/root, treat with DYN-02/DYN-08 cards</span>
+      </div>
+
+      <div class="kw-label" style="margin-bottom:6px; margin-top:16px;">What to report either way</div>
+      <p style="font-size:12px;color:var(--muted);">RASP is a resilience control, not a vulnerability by itself — document it as a strength in MASVS-RESILIENCE regardless of whether you fully defeat it. If you do get past it (even partially — e.g., you unhook pinning but the app still detects Frida and logs/alerts), report exactly which layer gave way and which held, with the time/skill level it took. "Bypassed in under an hour with public scripts" and "required custom native reverse engineering over several days" are very different findings for the same control.</p>
+
+      <table class="verdict-table">
+        <tr><th>Result</th><th>Verdict</th><th>Note</th></tr>
+        <tr><td>No RASP detected at all for an L2/high-sensitivity app</td><td class="v-found">🔴 REPORT</td><td>Missing a resilience control appropriate to the app's risk tier</td></tr>
+        <tr><td>RASP present, defeated with public scripts / renamed frida-server only</td><td class="v-found">🔴 REPORT</td><td>Weak resilience — low effort to bypass</td></tr>
+        <tr><td>RASP present, needed custom native hooking / reversing to partially bypass</td><td class="v-ctx">🟡 CONTEXT</td><td>Meaningful but not absolute resilience — report bypass path and effort taken</td></tr>
+        <tr><td>Could not bypass within reasonable test-engagement time; app reliably kills/corrupts on any tamper signal</td><td class="v-safe">🟢 SAFE</td><td>Strong resilience control — note as a strength, don't claim "unbreakable," just "not bypassed within scope"</td></tr>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /container -->
+</div><!-- /tab-dynamic -->
+
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  HOW TO USE JADX TAB                                   -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="tab-panel" id="tab-howto">
+<div class="container">
+
+  <div class="intro-card">
+    <h3>🚀 Quick Start: JADX-GUI for Beginners</h3>
+    <p>JADX converts an APK file back into readable Java/Kotlin code. You can then search through the entire codebase using keywords to find vulnerabilities without running the app.</p>
+  </div>
+
+  <div class="dyn-card">
+    <div class="dyn-card-header">
+      <h3>Step 1 — Install &amp; Open JADX</h3>
+    </div>
+    <div class="dyn-card-body">
+      <ul class="step-list">
+        <li><span class="step-num">1</span>Download JADX from <strong>github.com/skylot/jadx</strong> — get the latest release ZIP</li>
+        <li><span class="step-num">2</span>Extract it. Run <code>jadx-gui</code> (or <code>jadx-gui.bat</code> on Windows)</li>
+        <li><span class="step-num">3</span>Click <strong>File → Open file</strong> and select the <code>.apk</code> file</li>
+        <li><span class="step-num">4</span>Wait for decompilation to finish (progress bar at bottom)</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="dyn-card">
+    <div class="dyn-card-header">
+      <h3>Step 2 — Where to Look for Each File Type</h3>
+    </div>
+    <div class="dyn-card-body">
+      <table class="verdict-table">
+        <tr><th>File</th><th>Where in JADX</th><th>What to Check</th></tr>
+        <tr><td><code>AndroidManifest.xml</code></td><td>Resources → AndroidManifest.xml</td><td>exported components, permissions, debuggable, allowBackup</td></tr>
+        <tr><td>Java / Kotlin source</td><td>Source code → com.example.app → ...</td><td>All vulnerability keywords in this cheat sheet</td></tr>
+        <tr><td>Network Security Config</td><td>Resources → res → xml → network_security_config.xml</td><td>certificate pins, cleartext traffic rules</td></tr>
+        <tr><td>Layout XML files</td><td>Resources → res → layout → *.xml</td><td>inputType attributes on EditText fields</td></tr>
+        <tr><td>Strings / Resources</td><td>Resources → res → values → strings.xml</td><td>Hardcoded URLs, API keys, secrets in resources</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="dyn-card">
+    <div class="dyn-card-header">
+      <h3>Step 3 — How to Search (Most Important Skill)</h3>
+    </div>
+    <div class="dyn-card-body">
+      <ul class="step-list">
+        <li><span class="step-num">1</span>Press <strong>Ctrl + Shift + F</strong> to open "Text Search" (searches ALL decompiled files at once)</li>
+        <li><span class="step-num">2</span>Type your keyword (e.g. <code>getSharedPreferences</code>) — results show file + line</li>
+        <li><span class="step-num">3</span>Double-click any result to jump to that exact line in the source</li>
+        <li><span class="step-num">4</span>Read the surrounding code (3-5 lines) to understand context</li>
+        <li><span class="step-num">5</span>Check: what <strong>value</strong> is being stored/used? Is it sensitive?</li>
+      </ul>
+      <div style="background:var(--yellow-dim); border:1px solid var(--yellow); border-radius:6px; padding:10px 14px; margin-top:10px; font-size:12px; color:#c8a850;">
+        <strong>💡 Pro Tip:</strong> Finding a keyword like <code>Log.d</code> doesn't mean it's a vulnerability. Always look at what data is being logged. <code>Log.d("TAG", "button clicked")</code> is fine. <code>Log.d("TAG", "user password: " + pass)</code> is a critical finding.
+      </div>
+    </div>
+  </div>
+
+  <div class="dyn-card">
+    <div class="dyn-card-header">
+      <h3>Step 4 — Quick Reference: Critical Search Keywords (Copy &amp; Paste List)</h3>
+    </div>
+    <div class="dyn-card-body">
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Use each keyword in JADX Ctrl+Shift+F one at a time:</p>
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div>
+          <div class="kw-label" style="margin-bottom:8px;">🔴 Always Investigate</div>
+          <div class="cmd-block" style="font-size:11px; line-height:2;">
+            MODE_WORLD_READABLE<br>
+            android:debuggable="true"<br>
+            android:allowBackup="true"<br>
+            ALLOW_ALL_HOSTNAME_VERIFIER<br>
+            checkServerTrusted<br>
+            handler.proceed()<br>
+            setJavaScriptEnabled(true)<br>
+            addJavascriptInterface<br>
+            setAllowUniversalAccessFromFileURLs<br>
+            Runtime.getRuntime().exec<br>
+            ObjectInputStream<br>
+            DES<br>
+            MD5<br>
+            AES/ECB<br>
+            new Random()<br>
+            http://<br>
+            usesCleartextTraffic="true"
+          </div>
+        </div>
+        <div>
+          <div class="kw-label" style="margin-bottom:8px;">🟡 Review Context</div>
+          <div class="cmd-block" style="font-size:11px; line-height:2;">
+            getSharedPreferences<br>
+            putString<br>
+            Log.d / Log.e / Log.v<br>
+            openOrCreateDatabase<br>
+            rawQuery<br>
+            execSQL<br>
+            getExternalFilesDir<br>
+            Cipher.getInstance<br>
+            MessageDigest<br>
+            android:exported="true"<br>
+            ContentProvider<br>
+            loadUrl<br>
+            ClipboardManager<br>
+            getIntent().getData()<br>
+            SecretKeySpec<br>
+            Base64.decode<br>
+            BiometricPrompt
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dyn-card">
+    <div class="dyn-card-header">
+      <h3>Step 5 — Beginner Mistakes to Avoid</h3>
+    </div>
+    <div class="dyn-card-body">
+      <table class="verdict-table">
+        <tr><th>❌ Don't Do This</th><th>✅ Do This Instead</th></tr>
+        <tr><td>Report every Log.d as a vulnerability</td><td>Check WHAT is being logged — is it sensitive data?</td></tr>
+        <tr><td>Report MD5 use anywhere as critical</td><td>Only critical if used for passwords/security — not file checksums</td></tr>
+        <tr><td>Report exported=true for the launcher Activity</td><td>The main launcher MUST be exported — this is expected</td></tr>
+        <tr><td>Skip reading context around a keyword</td><td>Always read 5+ lines before/after to understand usage</td></tr>
+        <tr><td>Report http:// in comments or test files</td><td>Look for http:// in actual network calls (OkHttp, Retrofit, HttpURLConnection)</td></tr>
+        <tr><td>Mark as safe because it looks obfuscated</td><td>Obfuscated names don't mean secure — check what the code does</td></tr>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /container -->
+</div><!-- /tab-howto -->
+
+<div class="footer">
+  Based on <a href="https://mas.owasp.org/MASTG/" target="_blank">OWASP MASTG v1.7.0</a> &amp; <a href="https://mas.owasp.org/MASVS/" target="_blank">MASVS v2.0.0</a> · Android Static &amp; Dynamic Analysis Cheat Sheet · For educational and authorized testing only
+</div>
+
+<script>
+  function switchTab(name) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    event.target.classList.add('active');
+  }
+
+  function filterCards() {
+    const q = document.getElementById('staticSearch').value.toLowerCase();
+    document.querySelectorAll('.card').forEach(card => {
+      const text = (card.textContent + ' ' + (card.dataset.tags || '')).toLowerCase();
+      card.style.display = text.includes(q) ? '' : 'none';
+    });
+  }
+</script>
+
+<div id="cw-foot">Created by <a href="https://github.com/caar2oon" target="_blank" rel="noopener">caar2oon</a> · © 2026 · Licensed under <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a> — share unchanged with credit, no commercial use, no modifications.</div>
+<div id="cw-overlay" aria-hidden="true"></div>
+<div id="cw-badge"><a href="https://github.com/caar2oon" target="_blank" rel="noopener">© 2026 caar2oon</a> · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a></div>
+<script>
+(function(){
+  var A='caar2oon', B='<a href="https://github.com/caar2oon" target="_blank" rel="noopener">© 2026 caar2oon</a> · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a>';
+  function ensure(){
+    if(!document.getElementById('cw-overlay')){var o=document.createElement('div');o.id='cw-overlay';o.setAttribute('aria-hidden','true');document.body.appendChild(o);}
+    var b=document.getElementById('cw-badge');
+    if(!b){b=document.createElement('div');b.id='cw-badge';document.body.appendChild(b);}
+    if(b.innerHTML.indexOf(A)<0)b.innerHTML=B;
+  }
+  ensure();
+  new MutationObserver(ensure).observe(document.body,{childList:true,subtree:true,characterData:true});
+  try{console.log('%c© 2026 '+A+' — CC BY-NC-ND 4.0. Do not redistribute modified copies.','color:#e06c75;font-weight:bold');}catch(e){}
+})();
+</script>
+</body>
+</html>
