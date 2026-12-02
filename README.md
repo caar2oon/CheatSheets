@@ -4,13 +4,13 @@ Interactive, single-page cheat sheets for pentesters and security reviewers, by 
 
 | Cheat sheet | Covers |
 |---|---|
-| [Web Security Vulnerabilities — Complete Reference](cheatsheets/web-vulnerabilities-reference.html) | Web app vulnerability classes, detection and fixes |
-| [Network Pentesting Cheat Sheet](cheatsheets/network-pentest-cheatsheet.html) | Network recon, enumeration and exploitation reference |
-| [OWASP Secure Code Review Cheat Sheet](cheatsheets/owasp-code-review-cheatsheet.html) | 22 vulnerability categories from the OWASP Code Review Guide v2.0 |
-| [Android MASTG Cheat Sheet](cheatsheets/android-mastg-cheatsheet.html) | Android static (JADX) and dynamic (Frida/Objection) testing |
-| [iOS MASTG Cheat Sheet](cheatsheets/ios-mastg-cheatsheet.html) | iOS static and dynamic testing |
+| [Web Security Vulnerabilities — Complete Reference](https://caar2oon.github.io/CheatSheets/cheatsheets/web-vulnerabilities-reference.html) | Web app vulnerability classes, detection and fixes |
+| [Network Pentesting Cheat Sheet](https://caar2oon.github.io/CheatSheets/cheatsheets/network-pentest-cheatsheet.html) | Network recon, enumeration and exploitation reference |
+| [OWASP Secure Code Review Cheat Sheet](https://caar2oon.github.io/CheatSheets/cheatsheets/owasp-code-review-cheatsheet.html) | 22 vulnerability categories from the OWASP Code Review Guide v2.0 |
+| [Android MASTG Cheat Sheet](https://caar2oon.github.io/CheatSheets/cheatsheets/android-mastg-cheatsheet.html) | Android static (JADX) and dynamic (Frida/Objection) testing |
+| [iOS MASTG Cheat Sheet](https://caar2oon.github.io/CheatSheets/cheatsheets/ios-mastg-cheatsheet.html) | iOS static and dynamic testing |
 
-**View online:** https://caar2oon.github.io/CheatSheets/ (after GitHub Pages is enabled)
+**🌐 Open the website:** https://caar2oon.github.io/CheatSheets/ — click any link above to read it right in your browser, no download needed.
 
 Or download the repo and open any `.html` file in a browser — no install needed.
 
