@@ -21,9 +21,9 @@ Or download the repo and open any `.html` file in a browser — no install neede
 © 2026 caar2oon. Licensed under
 [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/).
 
-- ✅ Share the pages unchanged, with credit and a link back here
-- ❌ No commercial use
-- ❌ No modified versions, and no removing the watermark or credit
+-  Share the pages unchanged, with credit and a link back here
+-  No commercial use
+-  No modified versions, and no removing the watermark or credit
 
 Content adapted from OWASP projects remains under its original OWASP license and is credited inside each page.
 
