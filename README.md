@@ -25,6 +25,16 @@ Or download the repo and open any `.html` file in a browser — no install neede
 -  No commercial use
 -  No modified versions, and no removing the watermark or credit
 
-Content adapted from OWASP projects remains under its original OWASP license and is credited inside each page.
+## Credits & Sources
+
+These cheat sheets were compiled and organised by caar2oon from publicly available learning resources, including:
+
+- [OWASP](https://owasp.org/) — Code Review Guide, MASTG, MASVS, Top 10
+- [PortSwigger Web Security Academy](https://portswigger.net/web-security)
+- [Hack The Box](https://www.hackthebox.com/)
+- [TryHackMe](https://tryhackme.com/)
+- Other public security documentation and research
+
+All rights to third-party material remain with their respective owners. This repository is not affiliated with or endorsed by any of them. If you are a rights holder and want something credited differently or removed, please [open an issue](https://github.com/caar2oon/CheatSheets/issues).
 
 [![CC BY-NC-ND 4.0](https://licensebuttons.net/l/by-nc-nd/4.0/88x31.png)](https://creativecommons.org/licenses/by-nc-nd/4.0/)
