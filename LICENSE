@@ -22,5 +22,5 @@ Removing or altering the copyright notice, watermark, or author attribution
 in any file of this repository is not permitted.
 
 Third-party material: some cheat sheets summarise or reference content from
-OWASP projects (Code Review Guide, MASTG, MASVS). That material remains under
+OWASP projects (Code Review Guide, MASTG, MASVS), Porswigger, etc. That material remains under
 its original OWASP license and is credited inside each page.
